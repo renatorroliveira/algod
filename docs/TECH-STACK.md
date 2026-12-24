@@ -21,7 +21,7 @@ The owner accepted every choice in section 1 and the libraries in section 11. Ot
 | Packages      | pnpm, exact versions at least 15 days old                                                                     |
 | Backend       | Rust 1.99, Tokio, Axum                                                                                        |
 | API           | REST with JSON under `/api/v1`. Rust code is the source; OpenAPI and the frontend types are generated from it |
-| AI assistants | Official MCP server in TypeScript, published on npm                                                           |
+| AI assistants | Official MCP server in TypeScript, published on npm as `@algodplatform/mcp`                                   |
 | HTTP          | One origin, gzip for text, keep-alive, HTTP/2                                                                 |
 | Database      | PostgreSQL 19 through SQLx                                                                                    |
 | Sandbox       | One-use Docker containers, controlled by a separate runner process                                            |
@@ -130,11 +130,11 @@ SQLx rather than an ORM: it is the most downloaded of the three main options (SQ
 
 ### MCP server
 
-The MCP server is an npm package built with the official TypeScript SDK, version 2. The AI assistant starts it on the teacher's computer and talks to it through standard input and output. It calls the installation's API and holds no rules of its own. Its name is decided with OD-8 and is written `<package>` here.
+The MCP server is the npm package `@algodplatform/mcp`, built with the official TypeScript SDK, version 2. The AI assistant starts it on the teacher's computer and talks to it through standard input and output. It calls the installation's API and holds no rules of its own.
 
 **Signing in**
 
-- A separate command, such as `npx <package>@2.0.0 login https://algod.example.edu`, opens the browser. The teacher enters the password and approves, and AlGod returns the result to the waiting command.
+- A separate command, such as `npx @algodplatform/mcp@2.0.0 login https://algod.example.edu`, opens the browser. The teacher enters the password and approves, and AlGod returns the result to the waiting command.
 - This is the standard OAuth flow for installed programs: authorization code with PKCE and a redirect to the teacher's own computer (RFC 8252).
 - The MCP standard says servers that use standard input and output "SHOULD NOT" follow its own authorization rules and should "retrieve credentials from the environment". That is why signing in is a separate step, and the MCP server only reads the saved result.
 - The command refuses addresses without HTTPS, except on the same computer, because the token would travel in the clear.
@@ -311,13 +311,13 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 
 ### What a release contains
 
-| Artifact                       | Contents                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bundle for Linux x64 and ARM64 | `algod-server`, `algod-runner`, the built frontend, `docker-compose.yaml` with its Dockerfiles, example settings, install guide and licenses |
-| Server and runner images       | The same programs, for x64 and ARM64                                                                                                         |
-| C++ sandbox images             | One to compile, one to run. Used by every way of running AlGod                                                                               |
-| Trial image                    | The whole system in one container, including PostgreSQL                                                                                      |
-| npm package                    | The MCP server                                                                                                                               |
+| Artifact                         | Contents                                                                                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bundle for Linux x64 and ARM64   | `algod-server`, `algod-runner`, the built frontend, `docker-compose.yaml` with its Dockerfiles, example settings, install guide and licenses |
+| Server and runner images         | The same programs, for x64 and ARM64                                                                                                         |
+| C++ sandbox images               | One to compile, one to run. Used by every way of running AlGod                                                                               |
+| Trial image                      | The whole system in one container, including PostgreSQL                                                                                      |
+| npm package `@algodplatform/mcp` | The MCP server                                                                                                                               |
 
 There are two compose files, with the same services and settings:
 
@@ -325,6 +325,8 @@ There are two compose files, with the same services and settings:
 - **As a separate file:** uses the published images. It is the shortest path on Docker Desktop for Windows and macOS.
 
 The programs can also run without Compose, for example as system services with an existing PostgreSQL. The runner still needs Docker for the sandbox.
+
+On Docker Hub, the images are `renatorro/algod-server`, `renatorro/algod-runner`, `renatorro/algod-cpp-compile`, `renatorro/algod-cpp-run` and `renatorro/algod-trial`. GHCR has the same images under the account that owns the GitHub repository.
 
 ### Docker Compose: for real exams
 
@@ -339,7 +341,7 @@ The sandbox needs Docker, and the two usual ways to use Docker from inside a con
 
 - Inside the container, only the runner's user can open the socket. This helps, but it is a weaker barrier than separate containers.
 - It warns at startup and shows a notice on every page.
-- Its name says what it is, for example `algod-trial`.
+- Its name says what it is: `renatorro/algod-trial`.
 
 ### GitHub Actions
 
@@ -351,7 +353,7 @@ The sandbox needs Docker, and the two usual ways to use Docker from inside a con
 
 - Actions are pinned by commit SHA. Each workflow gets only the permissions it needs.
 - Every artifact has a SHA-256 checksum, a list of its components (SBOM) and a signed statement of where it was built. Anyone can check that statement with `gh attestation verify`.
-- GHCR needs no stored password. Docker Hub has passwordless login for GitHub Actions only for paid organizations and members of its [sponsored open source program](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/), which is worth applying for. Until then, a personal token is needed, and it reaches every repository of its account. So use a Docker Hub account that holds only AlGod (OD-8), and keep the token in a protected environment where each release needs the owner's approval.
+- GHCR needs no stored password. Docker Hub has passwordless login for GitHub Actions only for paid organizations and members of its [sponsored open source program](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/). So publishing there needs a personal token, which reaches every repository of the owner's account, not only AlGod's. It stays in a protected GitHub environment where each release needs the owner's approval, and it can't delete anything (read and write permission only).
 - npm needs no stored password: the workflow uses npm's trusted publishing, which also records where the package was built. The workflow only stages a version, and the owner approves it on npm with two-factor authentication. Set this up right before the first release, because npm discards a new configuration that isn't used within 2 days. The very first version may have to be published by hand.
 - After the owner approves a stable release on npm, the package is also listed in the official MCP registry as `io.github.renatorroliveira/algod`. The same name must be in the `mcpName` field of its `package.json`.
 - Pull requests never have access to secrets and never publish.

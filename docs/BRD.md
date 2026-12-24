@@ -227,6 +227,7 @@ v1 had no ranking. It makes AlGod usable for competitions.
 | REL-04 | A single image contains the whole system, for trying AlGod out. It is clearly labeled as unfit for real exams, because a flaw in its website could give control of the host. | Owner  |
 | REL-05 | GitHub Actions builds, tests, packages and publishes every release. The owner approves each one before it becomes public.                                                    | Owner  |
 | REL-06 | The first public release is 2.0.0, after alpha and beta versions.                                                                                                            | Owner  |
+| REL-07 | npm packages are published under `@algodplatform`, and Docker Hub images under the owner's account, as `renatorro/algod-*`. The product itself is called AlGod.              | Owner  |
 
 ### 6.12 AI assistants (MCP)
 
@@ -258,11 +259,7 @@ Not planned for the first release:
 
 ## 8. Open decisions
 
-The questions of earlier drafts (OD-1 to OD-7, and OD-9) were decided on 2026-12-24 and are now requirements. Still open:
-
-| ID   | Question                                                                            | Proposal                                                                                        |
-| ---- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| OD-8 | Under which npm scope and Docker Hub account are the packages and images published? | Recorded here as soon as the owner has registered both, so nobody else can take the names first |
+None. The questions of earlier drafts (OD-1 to OD-9) were decided on 2026-12-24 and are now requirements. New ones go here, starting at OD-10.
 
 ## 9. Risks
 
