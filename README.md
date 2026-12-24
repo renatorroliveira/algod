@@ -14,6 +14,7 @@ AlGod is for professors, universities, schools and learning platforms that want 
 - Best, last or average attempt scoring, set per installation
 - Live ranking for competitions, with nicknames and an optional freeze
 - Grade reports with CSV export, and per-exam activity logs
+- An official MCP server, so teachers can prepare problems and exams with an AI assistant
 - English and Brazilian Portuguese
 - WCAG 2.2 AA accessibility
 

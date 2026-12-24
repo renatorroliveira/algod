@@ -2,7 +2,7 @@
 
 | Field        | Value                            |
 | ------------ | -------------------------------- |
-| Status       | Draft v0.3                       |
+| Status       | Draft v0.4                       |
 | Owner        | Renato Oliveira                  |
 | Last updated | 2026-12-24                       |
 | Based on     | AlGod v1.5.0, branch `v1-legacy` |
@@ -12,7 +12,7 @@
 
 AlGod runs programming exams and competitions. Teachers write problems with evaluation cases and combine them into exams. Students open an exam with a password and submit code. The system grades it and produces reports.
 
-v2 keeps the features of v1 with one major change: **submitted code is compiled and run on the server, in a sandbox.** It also adds a live ranking for competitions. Smaller differences, such as fixes and owner decisions, are marked in each requirement. In v1, students downloaded a grader program, ran it on their own computer, and pasted the code it printed into the website. The server never saw the program run.
+v2 keeps the features of v1 with one major change: **submitted code is compiled and run on the server, in a sandbox.** It also adds a live ranking for competitions and an official way for teachers to use AI assistants. Smaller differences, such as fixes and owner decisions, are marked in each requirement. In v1, students downloaded a grader program, ran it on their own computer, and pasted the code it printed into the website. The server never saw the program run.
 
 The product is self-hosted by professors, universities, schools and learning platforms that want HackerRank-style exams without paying for a commercial platform.
 
@@ -38,13 +38,13 @@ The product is self-hosted by professors, universities, schools and learning pla
 
 Each requirement has a stable ID and an origin:
 
-| Origin       | Meaning                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------- |
-| **v1**       | v1 works this way                                                                                     |
-| **v1 fix**   | v1 intended this, but the feature was missing, broken or unsafe                                       |
-| **Sandbox**  | Follows directly from grading on the server                                                           |
-| **Owner**    | Decided by the owner                                                                                  |
-| **Proposed** | Fills a gap v1 leaves open. **Not approved: the owner must confirm or change it**. None at the moment |
+| Origin       | Meaning                                                                           |
+| ------------ | --------------------------------------------------------------------------------- |
+| **v1**       | v1 works this way                                                                 |
+| **v1 fix**   | v1 intended this, but the feature was missing, broken or unsafe                   |
+| **Sandbox**  | Follows directly from grading on the server                                       |
+| **Owner**    | Decided by the owner                                                              |
+| **Proposed** | Fills a gap v1 leaves open. **Not approved: the owner must confirm or change it** |
 
 ## 4. Roles
 
@@ -117,19 +117,20 @@ Each role includes the permissions of the ones above it. v1 stored only a number
 
 ### 6.4 Exams
 
-| ID     | Requirement                                                                                                                                                                                                                 | Origin |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| EXM-01 | Teachers create, edit and delete exams: title, instructions, password, visible period, open period, attempts per question, attenuation, activity log on or off, discipline.                                                 | v1     |
-| EXM-02 | Each period must start before it ends, and the open period must fall inside the visible one.                                                                                                                                | Owner  |
-| EXM-03 | Teachers add problems to an exam with a question number and a weight, change both, and remove problems. A problem appears once per exam.                                                                                    | v1     |
-| EXM-04 | During the visible period, signed-in users see the exam's discipline, title, dates and instructions, even before it opens or after it closes.                                                                               | v1     |
-| EXM-05 | Opening an exam needs its password. Leaving the password blank while editing keeps the current one.                                                                                                                         | v1 fix |
-| EXM-06 | The server enforces the open period, the password and the attempt limit when the exam is opened and on every submission.                                                                                                    | v1 fix |
-| EXM-07 | The exam page shows the closing time, attempt limit, attenuation, the maximum score of each attempt, the instructions, and the questions in order.                                                                          | v1     |
-| EXM-08 | Each question shows its number, title, weight, description, attempts used and current score, plus the latest submission's result, time, IP address and code.                                                                | v1     |
-| EXM-09 | A student who tries to open an exam outside its open period doesn't enter its report.                                                                                                                                       | v1 fix |
-| EXM-10 | After an exam closes, it appears in the student's "My exams" with the final grade, the score of each question and the submitted code.                                                                                       | v1     |
-| EXM-11 | Each exam has its own settings for compile errors (SUB-09) and feedback (SUB-13), and the installation sets their defaults. The ranking (6.9) is also set per exam, and is always off until the exam's teachers turn it on. | Owner  |
+| ID     | Requirement                                                                                                                                                                                                                 | Origin   |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| EXM-01 | Teachers create, edit and delete exams: title, instructions, password, visible period, open period, attempts per question, attenuation, activity log on or off, discipline.                                                 | v1       |
+| EXM-02 | Each period must start before it ends, and the open period must fall inside the visible one.                                                                                                                                | Owner    |
+| EXM-03 | Teachers add problems to an exam with a question number and a weight, change both, and remove problems. A problem appears once per exam.                                                                                    | v1       |
+| EXM-04 | During the visible period, signed-in users see the exam's discipline, title, dates and instructions, even before it opens or after it closes.                                                                               | v1       |
+| EXM-05 | Opening an exam needs its password. Leaving the password blank while editing keeps the current one.                                                                                                                         | v1 fix   |
+| EXM-06 | The server enforces the open period, the password and the attempt limit when the exam is opened and on every submission.                                                                                                    | v1 fix   |
+| EXM-07 | The exam page shows the closing time, attempt limit, attenuation, the maximum score of each attempt, the instructions, and the questions in order.                                                                          | v1       |
+| EXM-08 | Each question shows its number, title, weight, description, attempts used and current score, plus the latest submission's result, time, IP address and code.                                                                | v1       |
+| EXM-09 | A student who tries to open an exam outside its open period doesn't enter its report.                                                                                                                                       | v1 fix   |
+| EXM-10 | After an exam closes, it appears in the student's "My exams" with the final grade, the score of each question and the submitted code.                                                                                       | v1       |
+| EXM-11 | Each exam has its own settings for compile errors (SUB-09) and feedback (SUB-13), and the installation sets their defaults. The ranking (6.9) is also set per exam, and is always off until the exam's teachers turn it on. | Owner    |
+| EXM-12 | A new exam is a draft that students never see, whatever its dates. A teacher publishes it on the website, after a summary of all its settings.                                                                              | Proposed |
 
 ### 6.5 Submission and grading
 
@@ -211,7 +212,7 @@ v1 had no ranking. It makes AlGod usable for competitions.
 | GEN-01 | Every screen, message and e-mail is available in English and Brazilian Portuguese. Users can switch, and more languages can be added later.                                                                                                                                                                                            | Owner  |
 | GEN-02 | Every page meets WCAG 2.2 level AA, including the code editor and live results.                                                                                                                                                                                                                                                        | Owner  |
 | GEN-03 | An institution can host the product on its own server, with no paid service. Only password recovery needs an outside system: an e-mail server.                                                                                                                                                                                         | Owner  |
-| GEN-04 | The website and its API share one address and accept requests only from it.                                                                                                                                                                                                                                                            | Owner  |
+| GEN-04 | The website and its API share one address, and browsers can use the API only from that address. The only other official client is the MCP server (6.12).                                                                                                                                                                               | Owner  |
 | GEN-05 | No v1 data is migrated. v1 isn't running anywhere, as far as the owner knows.                                                                                                                                                                                                                                                          | Owner  |
 | GEN-06 | Personal data is anonymized automatically after a period the installation sets, 2 years by default. Administrators can also do it earlier, on request.                                                                                                                                                                                 | Owner  |
 | GEN-07 | The period counts from the day an exam closes for its submissions and logs, and from the last sign-in for accounts. Anonymizing removes the name, nickname, e-mail, student ID and IP addresses, and the submitted code with its compiler messages, program output and copies in the log. Grades stay, so class averages don't change. | Owner  |
@@ -224,8 +225,26 @@ v1 had no ranking. It makes AlGod usable for competitions.
 | REL-02 | The system also runs with Docker Desktop on Windows and macOS.                                                                                                               | Owner  |
 | REL-03 | Container images are published on Docker Hub and GitHub's registry (GHCR).                                                                                                   | Owner  |
 | REL-04 | A single image contains the whole system, for trying AlGod out. It is clearly labeled as unfit for real exams, because a flaw in its website could give control of the host. | Owner  |
-| REL-05 | GitHub Actions builds, tests, packages and publishes every release.                                                                                                          | Owner  |
+| REL-05 | GitHub Actions builds, tests, packages and publishes every release. The owner approves each one before it becomes public.                                                    | Owner  |
 | REL-06 | The first public release is 2.0.0, after alpha and beta versions.                                                                                                            | Owner  |
+
+### 6.12 AI assistants (MCP)
+
+MCP, the Model Context Protocol, is the open standard that lets AI assistants use other systems. v1 had nothing like it.
+
+| ID     | Requirement                                                                                                                                                                                                                                                                                                                                            | Origin   |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| MCP-01 | AlGod has an official MCP server, so a teacher's AI assistant can work with AlGod on the teacher's behalf. It is an npm package that runs on the teacher's computer and connects to their installation.                                                                                                                                                | Owner    |
+| MCP-02 | Only teachers, coordinators and administrators can connect an assistant. Students can't, so an assistant can't use it to read questions or submit answers.                                                                                                                                                                                             | Owner    |
+| MCP-03 | To connect, the teacher signs in to AlGod in the browser and approves the assistant. The assistant never sees the password.                                                                                                                                                                                                                            | Owner    |
+| MCP-04 | Within the teacher's own permissions (DIS-05, DIS-06), an assistant can read problems, evaluation cases, exams and reports, create and edit problems and cases, run solutions in the sandbox (PRB-10), and prepare draft exams (EXM-12). It can do nothing else.                                                                                       | Owner    |
+| MCP-05 | An assistant can't publish an exam or change a published one, even after it closes. It also can't change any problem or case that a published exam uses. It can't delete anything, remove cases or questions, change grades, users or settings, or invite teachers. The server enforces this.                                                          | Owner    |
+| MCP-06 | For student data, an assistant gets grades, results and submitted code with the **student ID**, so grades can be matched with the institution's own systems. The server never sends it the name, nickname, e-mail or IP address fields. Code, compiler messages and program output are sent as they are, so they can contain a name the student typed. | Owner    |
+| MCP-07 | The approval page asks for the password again, even if the teacher is signed in. It says what the assistant can do and which data it receives, including student IDs and code, and that the data may go to an outside AI company.                                                                                                                      | Proposed |
+| MCP-08 | Teachers see their connected assistants in their profile and can disconnect them. A connection also ends after 30 days without use, after 1 year in any case, when the password is changed or recovered, and when the account loses the teacher role, is deleted or is anonymized.                                                                     | Proposed |
+| MCP-09 | Administrators can disconnect any assistant and turn the feature off for the whole installation.                                                                                                                                                                                                                                                       | Proposed |
+| MCP-10 | The package ships with 2.0.0.                                                                                                                                                                                                                                                                                                                          | Owner    |
+| MCP-11 | When an assistant changes a problem or a case, the earlier version is kept and the teacher can restore it.                                                                                                                                                                                                                                             | Proposed |
 
 ## 7. Out of scope
 
@@ -235,18 +254,27 @@ Not planned for the first release:
 - enrollment in disciplines or classes
 - plagiarism detection
 - integration with learning platforms such as Moodle
+- connecting assistants that run only on the web, which would need an MCP address on each installation
 
 ## 8. Open decisions
 
-None. The questions of earlier drafts (OD-1 to OD-7) were decided on 2026-12-24 and are now requirements. New ones go here, starting at OD-8.
+The questions of earlier drafts (OD-1 to OD-7) were decided on 2026-12-24 and are now requirements. Still open:
+
+| ID   | Question                                                                            | Proposal                                                                                        |
+| ---- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| OD-8 | Under which npm scope and Docker Hub account are the packages and images published? | Recorded here as soon as the owner has registered both, so nobody else can take the names first |
+| OD-9 | Requirements still marked **Proposed**: EXM-12, MCP-07, MCP-08, MCP-09 and MCP-11   | As written                                                                                      |
 
 ## 9. Risks
 
-| Risk                                                          | Response                                                                                            |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| A submission escapes the sandbox and takes over the server    | Layered isolation, designed and tested before any other feature (tech stack, section 5)             |
-| A whole class submits in the last minute and results are slow | Submissions queue, count by the time they arrive (SUB-12) and show their progress (SUB-05)          |
-| The grading rules differ from v1 and teachers don't expect it | Let teachers check problems with their own solution (PRB-10), and show the exam's rules on its page |
-| Self-hosting is too hard for a single professor               | One documented install path, tested on a clean machine                                              |
-| Someone runs a real exam on the trial image                   | A warning in the documentation, at startup and on every page (REL-04)                               |
-| A ranking exposes weak students                               | Off by default, with nicknames available (RNK-02)                                                   |
+| Risk                                                                    | Response                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A submission escapes the sandbox and takes over the server              | Layered isolation, designed and tested before any other feature (tech stack, section 5)                                                                                                                                        |
+| A whole class submits in the last minute and results are slow           | Submissions queue, count by the time they arrive (SUB-12) and show their progress (SUB-05)                                                                                                                                     |
+| The grading rules differ from v1 and teachers don't expect it           | Let teachers check problems with their own solution (PRB-10), and show the exam's rules on its page                                                                                                                            |
+| Self-hosting is too hard for a single professor                         | One documented install path, tested on a clean machine                                                                                                                                                                         |
+| Someone runs a real exam on the trial image                             | A warning in the documentation, at startup and on every page (REL-04)                                                                                                                                                          |
+| A ranking exposes weak students                                         | Off by default, with nicknames available (RNK-02)                                                                                                                                                                              |
+| Student IDs and code reach an outside AI company                        | A student ID identifies a person, so this is personal data under the LGPD. The teacher is told before approving (MCP-07), and an institution can turn the feature off (MCP-09). AlGod can't anonymize what has already left it |
+| Submitted code contains hidden instructions for the teacher's assistant | The server limits what an assistant can do, whatever it is told (MCP-05), and its edits can be undone (MCP-11). AlGod can't stop an assistant from repeating what it read to other tools the teacher connected to it           |
+| The name is confused with Algorand's node software, also called `algod` | Always present the product as AlGod with a short description, and publish only under names the owner has registered                                                                                                            |

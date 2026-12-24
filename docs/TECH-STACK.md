@@ -2,14 +2,14 @@
 
 | Field        | Value                                        |
 | ------------ | -------------------------------------------- |
-| Status       | Draft v0.2. High-level strategy, no code yet |
+| Status       | Draft v0.3. High-level strategy, no code yet |
 | Owner        | Renato Oliveira                              |
 | Last updated | 2026-12-24                                   |
 | Requirements | [BRD.md](BRD.md)                             |
 
 Versions and publish dates come from the npm registry, crates.io, nodejs.org and Docker Hub on 2026-12-23. Requirement IDs such as `SUB-03` refer to the BRD.
 
-The owner accepted every choice in section 1 and the libraries in section 11. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
+The owner accepted every choice in section 1 and the libraries in section 11, except zod, which was added later and is **Proposed**. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
 
 ## 1. Summary
 
@@ -21,12 +21,13 @@ The owner accepted every choice in section 1 and the libraries in section 11. Ot
 | Packages      | pnpm, exact versions at least 15 days old                                                                     |
 | Backend       | Rust 1.99, Tokio, Axum                                                                                        |
 | API           | REST with JSON under `/api/v1`. Rust code is the source; OpenAPI and the frontend types are generated from it |
+| AI assistants | Official MCP server in TypeScript, published on npm                                                           |
 | HTTP          | One origin, gzip for text, keep-alive, HTTP/2                                                                 |
 | Database      | PostgreSQL 19 through SQLx                                                                                    |
 | Sandbox       | One-use Docker containers, controlled by a separate runner process                                            |
 | Languages     | English and Brazilian Portuguese, frontend and backend                                                        |
 | Hosting       | Self-hosted: downloadable bundle or container images, both started with Docker Compose                        |
-| Releases      | GitHub Actions, published on GitHub, Docker Hub and GHCR                                                      |
+| Releases      | GitHub Actions, published on GitHub, Docker Hub, GHCR and npm                                                 |
 
 ## 2. Architecture
 
@@ -56,6 +57,8 @@ Browser
  [compile container] -> [run container per case]
    no network, no host files, destroyed after use
 ```
+
+The MCP server isn't in the diagram because it runs on teachers' computers. To `algod-server`, it is another API client (section 4).
 
 **Why two processes.** Docker's documentation says only trusted users should control the daemon, and warns specifically about web servers that create containers through its API. If `algod-server` had the Docker socket, one bug in a public endpoint could give an attacker root on the host. The runner has no open port, takes work only from the queue, and can move to another machine when load requires it.
 
@@ -108,6 +111,8 @@ SQLx rather than an ORM: it is the most downloaded of the three main options (SQ
 
 **Same origin.** No CORS headers are ever sent. `CsrfLayer` from tower-http rejects cross-site writes using `Sec-Fetch-Site` and `Origin`. A strict Content Security Policy allows only the site's own scripts, styles and fonts, and forbids framing. CodeMirror and React Aria create style elements while running, which that policy blocks. So the server fills a new nonce into `index.html` on each request, and the frontend passes it to both libraries.
 
+**Clients that aren't browsers.** The MCP server sends a token in the `Authorization` header and no cookie. A request is accepted with a session cookie or a token, never both.
+
 **Sessions.** A random session ID in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with the session stored in PostgreSQL. No JWT: server sessions can be ended at once, for example after a password change. Passwords use Argon2id.
 
 ### API contract: Rust code or Smithy
@@ -121,7 +126,36 @@ SQLx rather than an ORM: it is the most downloaded of the three main options (SQ
 | Extra build tools          | None                                 | Java                                                                                 |
 | Clients in other languages | Through OpenAPI generators           | Its strongest point                                                                  |
 
-**Decision: Rust code first.** AlGod has one client, in the same repo, so Smithy's main advantage doesn't apply yet, and its cost is depending on two generators that may change without notice. Revisit it if other systems need official clients in several languages. The OpenAPI document is committed, and CI fails when it doesn't match the code, so API changes show up in review.
+**Decision: Rust code first.** AlGod has two clients, the frontend and the MCP server. Both are TypeScript, live in the same repo and share the same generated types, so Smithy's main advantage doesn't apply yet, and its cost is depending on two generators that may change without notice. Revisit it if other systems need official clients in several languages. The OpenAPI document is committed, and CI fails when it doesn't match the code, so API changes show up in review.
+
+### MCP server
+
+The MCP server is an npm package built with the official TypeScript SDK, version 2. The AI assistant starts it on the teacher's computer and talks to it through standard input and output. It calls the installation's API and holds no rules of its own. Its name is decided with OD-8 and is written `<package>` here.
+
+**Signing in**
+
+- A separate command, such as `npx <package>@2.0.0 login https://algod.example.edu`, opens the browser. The teacher enters the password and approves, and AlGod returns the result to the waiting command.
+- This is the standard OAuth flow for installed programs: authorization code with PKCE and a redirect to the teacher's own computer (RFC 8252).
+- The MCP standard says servers that use standard input and output "SHOULD NOT" follow its own authorization rules and should "retrieve credentials from the environment". That is why signing in is a separate step, and the MCP server only reads the saved result.
+- The command refuses addresses without HTTPS, except on the same computer, because the token would travel in the clear.
+- Credentials are saved in a file only the user can read. The operating system's credential store would need a native library, which can't be bundled (see below).
+- AlGod knows a single OAuth client and others can't register. That is not a barrier by itself, because any program can pretend to be this one. The protection is the password, the approval page and the limits below.
+- Access tokens last minutes. Refresh tokens change on every use and end as MCP-08 describes. The database keeps only their hashes.
+
+**Limits (MCP-04 to MCP-06)**
+
+- All limits are enforced by `algod-server`, because anyone can modify a package on their own computer.
+- An assistant's token works only on a short list of API operations. A new operation is closed to assistants until someone adds it to the list.
+- For these tokens, the server leaves the name, nickname, e-mail and IP address fields out of every response, and sorts reports by student ID, because sorting by name would give hints about it.
+- Submitted code is hostile text here too: a comment can carry instructions for the assistant. The package marks it as untrusted data, but that alone doesn't stop every assistant, so the real protection is what the token can't do.
+
+**The package**
+
+- Tools follow a teacher's tasks, such as "check this solution" or "summarize this exam", not one tool for each API operation.
+- **Everything is bundled into the published files, with no runtime dependencies.** npm doesn't use our lockfile on teachers' computers, so any dependency left outside could be newer than the 15-day rule allows, in a program that holds their token.
+- It has the same version number as AlGod. At startup it checks the installation's version and, if they don't work together, says which version to install.
+- Tool descriptions are in English because they are written for the model, the one exception to the translation rule. All other text follows the teacher's language and is covered by the same CI check as the rest (section 7).
+- It is built with Node.js 26 and also tested on 24, because teachers use the version they have.
 
 ## 5. Sandbox
 
@@ -236,7 +270,7 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 
 ## 7. Internationalization
 
-- English and Brazilian Portuguese are both complete at all times. CI compares the keys of the two languages, on the frontend and the backend, and fails when one is missing.
+- English and Brazilian Portuguese are both complete at all times. CI compares the keys of the two languages, on the frontend, the backend and the MCP server, and fails when one is missing.
 - **Frontend:** i18next. Dates, numbers and plurals use the browser's `Intl` through it, not hand-written formats.
 - **Backend:** rust-i18n for e-mails, validation and API messages.
 - **Choosing the language:** the user's saved choice, then `Accept-Language`, then English.
@@ -283,6 +317,7 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 | Server and runner images       | The same programs, for x64 and ARM64                                                                                                         |
 | C++ sandbox images             | One to compile, one to run. Used by every way of running AlGod                                                                               |
 | Trial image                    | The whole system in one container, including PostgreSQL                                                                                      |
+| npm package                    | The MCP server                                                                                                                               |
 
 There are two compose files, with the same services and settings:
 
@@ -316,7 +351,9 @@ The sandbox needs Docker, and the two usual ways to use Docker from inside a con
 
 - Actions are pinned by commit SHA. Each workflow gets only the permissions it needs.
 - Every artifact has a SHA-256 checksum, a list of its components (SBOM) and a signed statement of where it was built. Anyone can check that statement with `gh attestation verify`.
-- GHCR needs no stored password. Docker Hub has passwordless login for GitHub Actions only for paid organizations and members of its [sponsored open source program](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/), which is worth applying for. Until then, a personal token is needed, and it reaches every repository of its account. So use a Docker Hub account that holds only AlGod, and keep the token in a protected environment where each release needs the owner's approval.
+- GHCR needs no stored password. Docker Hub has passwordless login for GitHub Actions only for paid organizations and members of its [sponsored open source program](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/), which is worth applying for. Until then, a personal token is needed, and it reaches every repository of its account. So use a Docker Hub account that holds only AlGod (OD-8), and keep the token in a protected environment where each release needs the owner's approval.
+- npm needs no stored password: the workflow uses npm's trusted publishing, which also records where the package was built. The workflow only stages a version, and the owner approves it on npm with two-factor authentication. Set this up right before the first release, because npm discards a new configuration that isn't used within 2 days. The very first version may have to be published by hand.
+- After the owner approves a stable release on npm, the package is also listed in the official MCP registry as `io.github.renatorroliveira/algod`. The same name must be in the `mcpName` field of its `package.json`.
 - Pull requests never have access to secrets and never publish.
 
 ### Versions and branches
@@ -330,13 +367,13 @@ The newest stable version that was at least 15 days old on 2026-12-23, except Ru
 
 **Platform**
 
-| Tool                        | Version | Published     |
-| --------------------------- | ------- | ------------- |
-| Rust                        | 1.99.1  | 2026-10-15    |
-| Node.js 26 LTS (build only) | 26.15.1 | 2026-12-17    |
-| pnpm                        | 12.28.0 | 2026-12-07    |
-| PostgreSQL                  | 19.0    | 2026-11-19    |
-| GCC image                   | 16.2    | pin by digest |
+| Tool                                   | Version | Published     |
+| -------------------------------------- | ------- | ------------- |
+| Rust                                   | 1.99.1  | 2026-10-15    |
+| Node.js 26 LTS (builds and MCP server) | 26.15.1 | 2026-12-17    |
+| pnpm                                   | 12.28.0 | 2026-12-07    |
+| PostgreSQL                             | 19.0    | 2026-11-19    |
+| GCC image                              | 16.2    | pin by digest |
 
 **Frontend**
 
@@ -365,6 +402,16 @@ The newest stable version that was at least 15 days old on 2026-12-23, except Ru
 | @axe-core/playwright                            | 4.14.1  | 2026-11-24 |
 | @fontsource-variable/atkinson-hyperlegible-next | 5.3.1   | 2026-12-06 |
 | @fontsource-variable/intel-one-mono             | 5.3.1   | 2026-12-06 |
+
+**MCP server**
+
+| Package                              | Version | Published  |
+| ------------------------------------ | ------- | ---------- |
+| @modelcontextprotocol/server         | 2.5.0   | 2026-12-08 |
+| @modelcontextprotocol/client (tests) | 2.5.0   | 2026-12-08 |
+| zod (**Proposed**)                   | 4.6.7   | 2026-10-12 |
+
+It also uses openapi-fetch and i18next, listed above.
 
 **Backend**
 
@@ -419,14 +466,15 @@ Cargo resolves the crates above together with no conflicts, and all of them supp
 
 ## 13. To prove before building on it
 
-| ID  | Question                                                                                  | Done when                                                                                 |
-| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| S-1 | Does the sandbox hold?                                                                    | The hostile program suite passes on default Docker, rootless Docker and gVisor            |
-| S-2 | Is a new container per case fast enough?                                                  | Measured for a class of 60 submitting at once. If not, reuse one container per submission |
-| S-3 | Do all resource limits work under rootless Docker?                                        | Each limit is shown to stop a program that exceeds it                                     |
-| S-4 | Is CodeMirror usable with NVDA, VoiceOver and Orca?                                       | A test with each one. If not, offer a plain text area as an alternative                   |
-| S-5 | Does the compose file work the same on Linux and on Docker Desktop for Windows and macOS? | A full exam runs on each one, and the limits of S-3 still hold                            |
-| S-6 | Do the bundled programs run on any current Linux distribution?                            | Fully static builds start on Debian, Fedora and Alpine, for x64 and ARM64                 |
+| ID  | Question                                                                                  | Done when                                                                                                           |
+| --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| S-1 | Does the sandbox hold?                                                                    | The hostile program suite passes on default Docker, rootless Docker and gVisor                                      |
+| S-2 | Is a new container per case fast enough?                                                  | Measured for a class of 60 submitting at once. If not, reuse one container per submission                           |
+| S-3 | Do all resource limits work under rootless Docker?                                        | Each limit is shown to stop a program that exceeds it                                                               |
+| S-4 | Is CodeMirror usable with NVDA, VoiceOver and Orca?                                       | A test with each one. If not, offer a plain text area as an alternative                                             |
+| S-5 | Does the compose file work the same on Linux and on Docker Desktop for Windows and macOS? | A full exam runs on each one, and the limits of S-3 still hold                                                      |
+| S-6 | Do the bundled programs run on any current Linux distribution?                            | Fully static builds start on Debian, Fedora and Alpine, for x64 and ARM64                                           |
+| S-7 | Do assistants stay within their limits when submitted code tells them not to?             | A set of hostile submissions, tried with several assistants, causes no forbidden change and reveals no hidden field |
 
 S-1 comes first: the product depends on it.
 
@@ -443,4 +491,6 @@ S-1 comes first: the product depends on it.
 - [tower-http: csrf](https://docs.rs/tower-http/0.7.1/tower_http/csrf/index.html) and [ServeDir](https://docs.rs/tower-http/0.7.1/tower_http/services/struct.ServeDir.html)
 - [CodeMirror: Tab handling](https://codemirror.net/examples/tab/)
 - [pnpm: minimumReleaseAge](https://pnpm.io/settings/dependency-resolution) and [Cargo: configuration](https://doc.rust-lang.org/stable/cargo/reference/config.html)
+- [MCP: authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/) and [registry](https://modelcontextprotocol.io/registry/quickstart)
+- [RFC 8252: OAuth for native apps](https://www.rfc-editor.org/rfc/rfc8252) and [npm: trusted publishing](https://docs.npmjs.com/trusted-publishers)
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/)

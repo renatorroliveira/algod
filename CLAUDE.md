@@ -33,7 +33,8 @@ These hold across the whole codebase. Details are in the tech stack document.
 - **Student code is hostile.** It is compiled and run only inside sandbox containers. Only the separate runner process gets the Docker socket, never the web server; the trial image is the one documented exception. Expected outputs never enter a container.
 - **Every submission is stored** and never overwritten. Scores are derived from them. Only anonymization (GEN-06 in the BRD) removes data.
 - **The API contract is the Rust code.** The OpenAPI document and the frontend types are generated from it. Never edit them by hand.
-- **All text is translated.** Every user-visible string, including backend messages and e-mails, exists in English and Brazilian Portuguese in the same change. API errors carry a stable `code`; clients never match on message text.
+- **AI assistants get less than their teacher.** The MCP server is a thin API client. Its limits are enforced in the backend, and a new API operation is closed to assistant tokens until it is explicitly allowed. Never send these tokens the name, nickname, e-mail or IP address fields, and never let them change a published exam or anything it uses.
+- **All text is translated.** Every user-visible string, including backend messages and e-mails, exists in English and Brazilian Portuguese in the same change. The only exception is MCP tool descriptions, which are English for the model. API errors carry a stable `code`; clients never match on message text.
 - **WCAG 2.2 AA is a release requirement**, not a later pass. Use React Aria Components for interactive elements instead of building custom ones.
 
 ## Toolchain and dependencies
