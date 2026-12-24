@@ -8,13 +8,18 @@ AlGod is for professors, universities, schools and learning platforms that want 
 
 ## Planned for v2
 
-- Problems with evaluation cases, reused across exams
+- Problems with weighted evaluation cases, reused across exams
 - Exams with a password, time windows, attempt limits and weighted questions
 - C++ submissions compiled and graded on the server, with nothing to install on the student's computer
 - Best, last or average attempt scoring, set per installation
+- Live ranking for competitions, with nicknames and an optional freeze
 - Grade reports with CSV export, and per-exam activity logs
 - English and Brazilian Portuguese
 - WCAG 2.2 AA accessibility
+
+## How it will be installed
+
+Each release will offer a bundle for Linux (x64 and ARM64) and container images on Docker Hub and GitHub's registry. Both start with Docker Compose, which also works with Docker Desktop on Windows and macOS. A single trial image will let you try AlGod with one command, but it isn't meant for real exams.
 
 ## Documentation
 

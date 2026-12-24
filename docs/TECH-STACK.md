@@ -2,31 +2,31 @@
 
 | Field        | Value                                        |
 | ------------ | -------------------------------------------- |
-| Status       | Draft v0.1. High-level strategy, no code yet |
+| Status       | Draft v0.2. High-level strategy, no code yet |
 | Owner        | Renato Oliveira                              |
-| Last updated | 2026-12-23                                   |
+| Last updated | 2026-12-24                                   |
 | Requirements | [BRD.md](BRD.md)                             |
 
 Versions and publish dates come from the npm registry, crates.io, nodejs.org and Docker Hub on 2026-12-23. Requirement IDs such as `SUB-03` refer to the BRD.
 
-**Accepted** choices were made by the owner. **Proposed** ones are recommendations that still need approval. Anything in this document that section 1 doesn't list as accepted is proposed.
+The owner accepted every choice in section 1 and the libraries in section 11. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
 
 ## 1. Summary
 
-| Layer         | Choice                                                             | Status                                      |
-| ------------- | ------------------------------------------------------------------ | ------------------------------------------- |
-| Frontend      | React 19, React Aria Components, TypeScript, Vite                  | Accepted (TypeScript and Vite proposed)     |
-| Theme         | A11y Matrix as default                                             | Accepted                                    |
-| Accessibility | WCAG 2.2 level AA                                                  | Accepted                                    |
-| Styling       | Tailwind CSS 4 over CSS variables                                  | Proposed                                    |
-| Packages      | pnpm, exact versions at least 15 days old                          | Accepted                                    |
-| Backend       | Rust, Tokio, Axum                                                  | Accepted                                    |
-| API           | REST with JSON under `/api/v1`, OpenAPI generated from the code    | Accepted (OpenAPI proposed)                 |
-| HTTP          | One origin, gzip for text, keep-alive, HTTP/2                      | Accepted                                    |
-| Database      | PostgreSQL 19 through SQLx                                         | Accepted, after the evaluation in section 3 |
-| Sandbox       | One-use Docker containers, controlled by a separate runner process | Accepted (separate runner proposed)         |
-| Languages     | English and Brazilian Portuguese, frontend and backend             | Accepted                                    |
-| Hosting       | Self-hosted, one origin, Docker Compose                            | Accepted (Compose proposed)                 |
+| Layer         | Choice                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| Frontend      | React 19, React Aria Components, TypeScript, Vite, Tailwind CSS 4                                             |
+| Theme         | A11y Matrix, dark only in the first release                                                                   |
+| Accessibility | WCAG 2.2 level AA                                                                                             |
+| Packages      | pnpm, exact versions at least 15 days old                                                                     |
+| Backend       | Rust 1.99, Tokio, Axum                                                                                        |
+| API           | REST with JSON under `/api/v1`. Rust code is the source; OpenAPI and the frontend types are generated from it |
+| HTTP          | One origin, gzip for text, keep-alive, HTTP/2                                                                 |
+| Database      | PostgreSQL 19 through SQLx                                                                                    |
+| Sandbox       | One-use Docker containers, controlled by a separate runner process                                            |
+| Languages     | English and Brazilian Portuguese, frontend and backend                                                        |
+| Hosting       | Self-hosted: downloadable bundle or container images, both started with Docker Compose                        |
+| Releases      | GitHub Actions, published on GitHub, Docker Hub and GHCR                                                      |
 
 ## 2. Architecture
 
@@ -59,7 +59,7 @@ Browser
 
 **Why two processes.** Docker's documentation says only trusted users should control the daemon, and warns specifically about web servers that create containers through its API. If `algod-server` had the Docker socket, one bug in a public endpoint could give an attacker root on the host. The runner has no open port, takes work only from the queue, and can move to another machine when load requires it.
 
-Both binaries share one Cargo workspace and the grading code.
+Both binaries share one Cargo workspace and the grading code. The trial image (section 10) is the only exception to this separation.
 
 ## 3. Database: PostgreSQL or MongoDB
 
@@ -110,6 +110,19 @@ SQLx rather than an ORM: it is the most downloaded of the three main options (SQ
 
 **Sessions.** A random session ID in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with the session stored in PostgreSQL. No JWT: server sessions can be ended at once, for example after a password change. Passwords use Argon2id.
 
+### API contract: Rust code or Smithy
+
+|                            | Rust code first                      | Smithy                                                                               |
+| -------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Source of the contract     | Axum handlers, described with utoipa | A model in Smithy's own language                                                     |
+| Rust server                | Plain Axum                           | Generated. smithy-rs calls all its interfaces unstable, and it brings its own router |
+| TypeScript client          | Types from openapi-typescript        | Generated. smithy-typescript is in Developer Preview                                 |
+| OpenAPI                    | Direct output                        | Converted, with some loss according to Smithy's documentation                        |
+| Extra build tools          | None                                 | Java                                                                                 |
+| Clients in other languages | Through OpenAPI generators           | Its strongest point                                                                  |
+
+**Decision: Rust code first.** AlGod has one client, in the same repo, so Smithy's main advantage doesn't apply yet, and its cost is depending on two generators that may change without notice. Revisit it if other systems need official clients in several languages. The OpenAPI document is committed, and CI fails when it doesn't match the code, so API changes show up in review.
+
 ## 5. Sandbox
 
 Student code is treated as an attack, including at compile time.
@@ -120,7 +133,9 @@ Student code is treated as an attack, including at compile time.
 2. `algod-runner` claims the job.
 3. A compile container receives the source and returns the program or the compiler's message.
 4. For each evaluation case, a new container receives the program and the case's inputs on standard input. The runner captures the output, exit status, time and memory.
-5. The grading code compares the captured output with the expected output and records the result and score.
+5. The grading code compares the captured output with the expected output, by data type or as exact text (PRB-09), and records the result and score.
+
+A teacher's test run (PRB-10) takes the same path, at lower priority than exam submissions, and records no score.
 
 Expected outputs never enter a container, so a program can't read them.
 
@@ -130,7 +145,7 @@ Expected outputs never enter a container, so a program can't read them.
 - Non-root user, all capabilities dropped, `no-new-privileges`, Docker's default seccomp profile or a stricter one.
 - Read-only filesystem with a small in-memory work folder.
 - Limits on memory (no swap), CPU, number of processes, output size and wall-clock time. The runner enforces the time limit and kills the container.
-- No mounted host folder, no Docker socket, no environment secrets.
+- No mounted host folder, no Docker socket, no environment secrets. Files are streamed in and out through commands run in the container, because Docker's copy function doesn't work with a read-only filesystem and an in-memory folder. The compiled program is read before the compile container stops.
 - The image is pinned by digest and contains only the compiler or, for running, only what the program needs.
 - Destroyed after one use.
 
@@ -195,7 +210,7 @@ The default is **A11y Matrix**, from the owner's [VS Code theme](https://github.
 | Warning                                    | `#ffcb58`                         | 13.93             |
 | Success                                    | `#89d185`                         | 11.52             |
 
-Colors are CSS variables, so more themes can be added. A11y Matrix has no light version. Proposed: ship dark only first, and add a light theme as its own design task. Windows High Contrast and reduced motion are respected from the start.
+Colors are CSS variables, so more themes can be added. A11y Matrix has no light version, so the first release is dark only, and a light theme comes later as its own design task. Windows High Contrast and reduced motion are respected from the start.
 
 Fonts, self-hosted: Atkinson Hyperlegible Next for text and Intel One Mono for code.
 
@@ -215,6 +230,8 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 - React Router for pages, TanStack Query for server data.
 - API types are generated from the backend's OpenAPI document, so a breaking change fails the build.
 - While a submission is being graded, the page asks for its status every second or two. That is simple and works through any proxy. Server-sent events are the upgrade path if it proves too slow.
+- The live ranking is refreshed the same way, every few seconds. The server computes it from the stored scores and keeps the result briefly in memory, so a full class watching it costs one query. A freeze (RNK-06) is applied on the server, so the hidden results never reach the browser.
+- Ranking changes are not announced one by one to screen readers. The participant's own position is available on demand as text.
 - Problem descriptions and exam instructions are Markdown, rendered without raw HTML (PRB-03).
 
 ## 7. Internationalization
@@ -235,9 +252,10 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 ## 8. Dependency policy
 
 1. Exact versions only. In `Cargo.toml` that means `=1.2.3`, because a bare `1.2.3` also accepts newer compatible versions. Both lockfiles are committed, and builds use them frozen.
-2. No version published less than **15 days** ago, including indirect dependencies:
+2. No version published less than **15 days** ago, including indirect dependencies, container images and GitHub Actions:
    - pnpm: `minimumReleaseAge: 21600` (minutes) in `pnpm-workspace.yaml`.
-   - Cargo: `registry.global-min-publish-age = "15 days"` in `.cargo/config.toml`. This needs Rust 1.100 or later.
+   - Cargo: a CI check reads each crate's publish date from the crates.io index and fails if anything in `Cargo.lock` is too new. Cargo's own setting for this, `registry.global-min-publish-age`, only works from Rust 1.100. Rust 1.99.1 prints a warning and ignores it (tested on 2026-12-24), so don't rely on it.
+   - **Rust and Node.js themselves are exempt.** Use the latest patch of Rust 1.99 and Node.js 26.
 3. Install scripts are blocked unless a package is explicitly allowed.
 4. Container images are pinned by digest. Tags such as `postgres:19.0` are rebuilt often, so a tag alone isn't a fixed version.
 5. No automatic upgrades. Every upgrade is a reviewed change.
@@ -255,19 +273,70 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 | End-to-end and accessibility | Playwright with axe                                                                                                                      |
 | Sandbox                      | Its own suite of hostile programs: fork bomb, endless output, memory exhaustion, network access, reading host files, links in the output |
 
-## 10. Versions
+## 10. Packaging and releases
 
-The newest stable version that was at least 15 days old on 2026-12-23. Recheck before the first install.
+### What a release contains
+
+| Artifact                       | Contents                                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bundle for Linux x64 and ARM64 | `algod-server`, `algod-runner`, the built frontend, `docker-compose.yaml` with its Dockerfiles, example settings, install guide and licenses |
+| Server and runner images       | The same programs, for x64 and ARM64                                                                                                         |
+| C++ sandbox images             | One to compile, one to run. Used by every way of running AlGod                                                                               |
+| Trial image                    | The whole system in one container, including PostgreSQL                                                                                      |
+
+There are two compose files, with the same services and settings:
+
+- **In the bundle:** builds the server and runner containers from the programs in the bundle. It downloads only the images AlGod builds on: PostgreSQL, the base image and the C++ sandbox images.
+- **As a separate file:** uses the published images. It is the shortest path on Docker Desktop for Windows and macOS.
+
+The programs can also run without Compose, for example as system services with an existing PostgreSQL. The runner still needs Docker for the sandbox.
+
+### Docker Compose: for real exams
+
+- Three services: `server`, `runner` and `database`. Every downloaded image is pinned by digest.
+- Only `server` publishes a port. The database is reachable only from the other two.
+- Only `runner` gets the Docker socket. That still means control of the host, so the runner accepts no connections and does nothing but take jobs from the queue.
+- Sandbox containers run next to these services, not inside them. No host folder is shared with them (section 5).
+
+### Trial image: not for real exams
+
+The sandbox needs Docker, and the two usual ways to use Docker from inside a container both weaken the host: its socket gives control of the host, and Docker-in-Docker needs `--privileged`. The trial image uses the socket. That puts the website and Docker access in the same container, which section 2 avoids everywhere else.
+
+- Inside the container, only the runner's user can open the socket. This helps, but it is a weaker barrier than separate containers.
+- It warns at startup and shows a notice on every page.
+- Its name says what it is, for example `algod-trial`.
+
+### GitHub Actions
+
+| Workflow | Runs on                                                | Does                                                                                            |
+| -------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Checks   | Every pull request and push to `main`                  | Lint, tests, accessibility, translations, API document, dependency age, licenses and advisories |
+| Sandbox  | Changes to the runner or its images, and every release | The hostile program suite, on x64 and ARM64                                                     |
+| Release  | A tag such as `v2.0.0`                                 | Runs all checks, builds and tests every artifact, then publishes                                |
+
+- Actions are pinned by commit SHA. Each workflow gets only the permissions it needs.
+- Every artifact has a SHA-256 checksum, a list of its components (SBOM) and a signed statement of where it was built. Anyone can check that statement with `gh attestation verify`.
+- GHCR needs no stored password. Docker Hub has passwordless login for GitHub Actions only for paid organizations and members of its [sponsored open source program](https://docs.docker.com/docker-hub/repos/manage/trusted-content/dsos-program/), which is worth applying for. Until then, a personal token is needed, and it reaches every repository of its account. So use a Docker Hub account that holds only AlGod, and keep the token in a protected environment where each release needs the owner's approval.
+- Pull requests never have access to secrets and never publish.
+
+### Versions and branches
+
+- Semantic versioning. The first release is 2.0.0, after versions such as `2.0.0-alpha.1` and `2.0.0-beta.1`. The `latest` image tag only follows stable releases.
+- The `gh-pages` branch is reserved for the product's website. Releases don't touch it.
+
+## 11. Versions
+
+The newest stable version that was at least 15 days old on 2026-12-23, except Rust and Node.js, which follow their own rule (section 8). Recheck before the first install.
 
 **Platform**
 
-| Tool                     | Version | Published     |
-| ------------------------ | ------- | ------------- |
-| Rust                     | 1.100.1 | 2026-11-27    |
-| Node.js LTS (build only) | 26.15.0 | 2026-12-07    |
-| pnpm                     | 12.28.0 | 2026-12-07    |
-| PostgreSQL               | 19.0    | 2026-11-19    |
-| GCC image                | 16.2    | pin by digest |
+| Tool                        | Version | Published     |
+| --------------------------- | ------- | ------------- |
+| Rust                        | 1.99.1  | 2026-10-15    |
+| Node.js 26 LTS (build only) | 26.15.1 | 2026-12-17    |
+| pnpm                        | 12.28.0 | 2026-12-07    |
+| PostgreSQL                  | 19.0    | 2026-11-19    |
+| GCC image                   | 16.2    | pin by digest |
 
 **Frontend**
 
@@ -332,35 +401,42 @@ The newest stable version that was at least 15 days old on 2026-12-23. Recheck b
 | cargo-nextest (tool)      | 0.9.152 | 2026-11-13 | Test runner                        |
 | cargo-deny (tool)         | 0.22.3  | 2026-12-03 | License and advisory checks        |
 
-Cargo resolves the crates above together with no conflicts. Nothing has been compiled yet, and the frontend set hasn't been installed.
+Cargo resolves the crates above together with no conflicts, and all of them support Rust 1.99. Nothing has been compiled yet, and the frontend set hasn't been installed.
 
-## 11. Not used, and why
+## 12. Not used, and why
 
 | Option                      | Reason                                                                                                        |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | MongoDB                     | Section 3                                                                                                     |
+| Smithy                      | Section 4                                                                                                     |
 | Redis or a message broker   | PostgreSQL covers the queue. One less service to host                                                         |
 | Next.js or server rendering | Needs Node in production. The pages are behind a sign-in, so search engines don't matter                      |
 | JWT                         | Can't be revoked at once                                                                                      |
 | Judge0 as the sandbox       | A second platform to host and secure. Its design and failures are still our best reference                    |
+| Docker-in-Docker            | Needs `--privileged`, even in its rootless version                                                            |
 | HTTP/3                      | Little gain for this kind of site. A reverse proxy can add it later                                           |
 | testcontainers              | Its newest version old enough for the policy conflicts with bollard 0.22, and `#[sqlx::test]` covers the need |
 
-## 12. To prove before building on it
+## 13. To prove before building on it
 
-| ID  | Question                                            | Done when                                                                                 |
-| --- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| S-1 | Does the sandbox hold?                              | The hostile program suite passes on default Docker, rootless Docker and gVisor            |
-| S-2 | Is a new container per case fast enough?            | Measured for a class of 60 submitting at once. If not, reuse one container per submission |
-| S-3 | Do all resource limits work under rootless Docker?  | Each limit is shown to stop a program that exceeds it                                     |
-| S-4 | Is CodeMirror usable with NVDA, VoiceOver and Orca? | A test with each one. If not, offer a plain text area as an alternative                   |
+| ID  | Question                                                                                  | Done when                                                                                 |
+| --- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| S-1 | Does the sandbox hold?                                                                    | The hostile program suite passes on default Docker, rootless Docker and gVisor            |
+| S-2 | Is a new container per case fast enough?                                                  | Measured for a class of 60 submitting at once. If not, reuse one container per submission |
+| S-3 | Do all resource limits work under rootless Docker?                                        | Each limit is shown to stop a program that exceeds it                                     |
+| S-4 | Is CodeMirror usable with NVDA, VoiceOver and Orca?                                       | A test with each one. If not, offer a plain text area as an alternative                   |
+| S-5 | Does the compose file work the same on Linux and on Docker Desktop for Windows and macOS? | A full exam runs on each one, and the limits of S-3 still hold                            |
+| S-6 | Do the bundled programs run on any current Linux distribution?                            | Fully static builds start on Debian, Fedora and Alpine, for x64 and ARM64                 |
 
 S-1 comes first: the product depends on it.
 
-## 13. Sources
+## 14. Sources
 
 - [Docker: daemon attack surface](https://docs.docker.com/engine/security/)
 - [gVisor documentation](https://gvisor.dev/docs/)
+- [Docker: rootless tips, Docker-in-Docker](https://docs.docker.com/engine/security/rootless/tips/)
+- [Smithy to OpenAPI](https://smithy.io/2.0/guides/model-translations/converting-to-openapi.html), [smithy-rs](https://github.com/smithy-lang/smithy-rs) and [smithy-typescript](https://github.com/smithy-lang/smithy-typescript)
+- [GitHub: artifact attestations](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) and [Docker: OIDC for GitHub Actions](https://www.docker.com/blog/docker-oidc-connections-for-github-actions-available-for-docker-orgs/)
 - Judge0 advisories: [CVE-2024-28185](https://nvd.nist.gov/vuln/detail/CVE-2024-28185), [CVE-2024-28189](https://nvd.nist.gov/vuln/detail/CVE-2024-28189), [CVE-2024-29021](https://nvd.nist.gov/vuln/detail/CVE-2024-29021)
 - [PostgreSQL: SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html)
 - [MongoDB: transactions](https://www.mongodb.com/docs/manual/core/transactions/) and [SSPL FAQ](https://www.mongodb.com/legal/licensing/server-side-public-license/faq)
