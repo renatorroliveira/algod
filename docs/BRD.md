@@ -2,7 +2,7 @@
 
 | Field        | Value                            |
 | ------------ | -------------------------------- |
-| Status       | Draft v0.2                       |
+| Status       | Draft v0.3                       |
 | Owner        | Renato Oliveira                  |
 | Last updated | 2026-12-24                       |
 | Based on     | AlGod v1.5.0, branch `v1-legacy` |
@@ -38,13 +38,13 @@ The product is self-hosted by professors, universities, schools and learning pla
 
 Each requirement has a stable ID and an origin:
 
-| Origin       | Meaning                                                                           |
-| ------------ | --------------------------------------------------------------------------------- |
-| **v1**       | v1 works this way                                                                 |
-| **v1 fix**   | v1 intended this, but the feature was missing, broken or unsafe                   |
-| **Sandbox**  | Follows directly from grading on the server                                       |
-| **Owner**    | Decided by the owner                                                              |
-| **Proposed** | Fills a gap v1 leaves open. **Not approved: the owner must confirm or change it** |
+| Origin       | Meaning                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| **v1**       | v1 works this way                                                                                     |
+| **v1 fix**   | v1 intended this, but the feature was missing, broken or unsafe                                       |
+| **Sandbox**  | Follows directly from grading on the server                                                           |
+| **Owner**    | Decided by the owner                                                                                  |
+| **Proposed** | Fills a gap v1 leaves open. **Not approved: the owner must confirm or change it**. None at the moment |
 
 ## 4. Roles
 
@@ -91,29 +91,29 @@ Each role includes the permissions of the ones above it. v1 stored only a number
 
 ### 6.2 Disciplines
 
-| ID     | Requirement                                                                                                                                                                                        | Origin   |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| DIS-01 | Coordinators create disciplines with a name and a code, and edit or delete the ones they own.                                                                                                      | v1       |
-| DIS-02 | Administrators edit or delete any discipline. Editing one doesn't change its owner.                                                                                                                | v1 fix   |
-| DIS-03 | There is no enrollment: signed-in users see the visible exams of every discipline.                                                                                                                 | v1       |
-| DIS-04 | Deleting anything in the system hides it and keeps the data.                                                                                                                                       | v1       |
-| DIS-05 | A discipline's owner invites teachers to it and can remove them. Only the owner, the invited teachers and administrators manage its problems and exams. In v1, any teacher could edit all of them. | Owner    |
-| DIS-06 | The same people, and no other teachers, see the reports and logs of its exams.                                                                                                                     | Proposed |
+| ID     | Requirement                                                                                                                                                                                        | Origin |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| DIS-01 | Coordinators create disciplines with a name and a code, and edit or delete the ones they own.                                                                                                      | v1     |
+| DIS-02 | Administrators edit or delete any discipline. Editing one doesn't change its owner.                                                                                                                | v1 fix |
+| DIS-03 | There is no enrollment: signed-in users see the visible exams of every discipline.                                                                                                                 | v1     |
+| DIS-04 | Deleting anything in the system hides it and keeps the data.                                                                                                                                       | v1     |
+| DIS-05 | A discipline's owner invites teachers to it and can remove them. Only the owner, the invited teachers and administrators manage its problems and exams. In v1, any teacher could edit all of them. | Owner  |
+| DIS-06 | The same people, and no other teachers, see the reports and logs of its exams. In v1, any teacher could.                                                                                           | Owner  |
 
 ### 6.3 Problems and evaluation cases
 
-| ID     | Requirement                                                                                                                                                                                                                                                                 | Origin |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| PRB-01 | Teachers create, edit and delete problems: title, description, difficulty (a whole number) and discipline, all required.                                                                                                                                                    | v1     |
-| PRB-02 | The problem list filters by discipline and title together, shows the number of evaluation cases, and flags zero.                                                                                                                                                            | v1 fix |
-| PRB-03 | Problem descriptions and exam instructions support formatting and can be previewed. They can never run scripts in a reader's browser.                                                                                                                                       | v1 fix |
-| PRB-04 | A problem has evaluation cases. Each is a list of inputs and a list of expected outputs, and each value has a data type.                                                                                                                                                    | v1     |
-| PRB-05 | Values are entered one by one, so any character is allowed and every value has a type.                                                                                                                                                                                      | v1 fix |
-| PRB-06 | Only problems with at least one evaluation case can be added to an exam, and the last case of a problem that is in an exam can't be deleted. v1 silently left problems without cases out of the grader.                                                                     | Owner  |
-| PRB-07 | Each evaluation case has a weight above 0, so harder cases can count more (SUB-08).                                                                                                                                                                                         | Owner  |
-| PRB-08 | The teacher can mark cases as samples (SUB-13).                                                                                                                                                                                                                             | Owner  |
-| PRB-09 | Outputs are compared by data type: decimals match within a small tolerance, whole numbers and text must match, and extra spaces and blank lines are ignored. The teacher can switch a problem to exact text, which ignores only spaces at line ends and a final blank line. | Owner  |
-| PRB-10 | Teachers can run their own solution against a problem's cases in the same sandbox and see the full result of each case.                                                                                                                                                     | Owner  |
+| ID     | Requirement                                                                                                                                                                                                                                                                                                                          | Origin |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| PRB-01 | Teachers create, edit and delete problems: title, description, difficulty (a whole number) and discipline, all required.                                                                                                                                                                                                             | v1     |
+| PRB-02 | The problem list filters by discipline and title together, shows the number of evaluation cases, and flags zero.                                                                                                                                                                                                                     | v1 fix |
+| PRB-03 | Problem descriptions and exam instructions support formatting and can be previewed. They can never run scripts in a reader's browser.                                                                                                                                                                                                | v1 fix |
+| PRB-04 | A problem has evaluation cases. Each is a list of inputs and a list of expected outputs, and each value has a data type.                                                                                                                                                                                                             | v1     |
+| PRB-05 | Values are entered one by one, so any character is allowed and every value has a type.                                                                                                                                                                                                                                               | v1 fix |
+| PRB-06 | Only problems with at least one evaluation case can be added to an exam, and the last case of a problem that is in an exam can't be deleted. v1 silently left problems without cases out of the grader.                                                                                                                              | Owner  |
+| PRB-07 | Each evaluation case has a weight above 0, so harder cases can count more (SUB-08).                                                                                                                                                                                                                                                  | Owner  |
+| PRB-08 | The teacher can mark cases as samples (SUB-13).                                                                                                                                                                                                                                                                                      | Owner  |
+| PRB-09 | Outputs are compared by data type: decimals match within 0.000001, absolute or relative, which the teacher can change for a problem, whole numbers and text must match, and extra spaces and blank lines are ignored. The teacher can switch a problem to exact text, which ignores only spaces at line ends and a final blank line. | Owner  |
+| PRB-10 | Teachers can run their own solution against a problem's cases in the same sandbox and see the full result of each case.                                                                                                                                                                                                              | Owner  |
 
 ### 6.4 Exams
 
@@ -195,26 +195,26 @@ Final grade example: two questions score 100 and 50, with weights 2 and 3. The a
 
 v1 had no ranking. It makes AlGod usable for competitions.
 
-| ID     | Requirement                                                                                                                                                                                                                                                                           | Origin   |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| RNK-01 | An exam can show a live ranking of its participants. It updates without reloading the page.                                                                                                                                                                                           | Owner    |
-| RNK-02 | The exam's teachers choose who sees it: **off** (default), **nicknames** or **real names**. With nicknames, each participant picks one for that exam. Teachers always see real names.                                                                                                 | Owner    |
-| RNK-03 | By default, the ranking orders by final grade. Ties go to whoever reached their current grade first, by the time the submission arrived, not the time it was graded.                                                                                                                  | Owner    |
-| RNK-04 | An exam can use ICPC order instead: most problems solved, then least total time, with 20 minutes added for each wrong attempt. This order doesn't change grades.                                                                                                                      | Owner    |
-| RNK-05 | In ICPC order, a problem is solved when a submission passes every case. Time counts from the start of the open period, and wrong attempts add time only on problems that end up solved.                                                                                               | Proposed |
-| RNK-06 | An exam can freeze the ranking for its last minutes. It is off by default. While frozen, participants see the ranking as it was plus their own results, and teachers see it live. The final result appears after the exam closes and every submission that arrived on time is graded. | Owner    |
+| ID     | Requirement                                                                                                                                                                                                                                                                           | Origin |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| RNK-01 | An exam can show a live ranking of its participants. It updates without reloading the page.                                                                                                                                                                                           | Owner  |
+| RNK-02 | The exam's teachers choose who sees it: **off** (default), **nicknames** or **real names**. With nicknames, each participant picks one for that exam. Teachers always see real names.                                                                                                 | Owner  |
+| RNK-03 | By default, the ranking orders by final grade. Ties go to whoever reached their current grade first, by the time the submission arrived, not the time it was graded.                                                                                                                  | Owner  |
+| RNK-04 | An exam can use ICPC order instead: most problems solved, then least total time, with 20 minutes added for each wrong attempt. This order doesn't change grades.                                                                                                                      | Owner  |
+| RNK-05 | In ICPC order, a problem is solved when a submission passes every case. Time counts from the start of the open period, and wrong attempts add time only on problems that end up solved.                                                                                               | Owner  |
+| RNK-06 | An exam can freeze the ranking for its last minutes. It is off by default. While frozen, participants see the ranking as it was plus their own results, and teachers see it live. The final result appears after the exam closes and every submission that arrived on time is graded. | Owner  |
 
 ### 6.10 Whole product
 
-| ID     | Requirement                                                                                                                                                                                                                                                                                                                            | Origin   |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| GEN-01 | Every screen, message and e-mail is available in English and Brazilian Portuguese. Users can switch, and more languages can be added later.                                                                                                                                                                                            | Owner    |
-| GEN-02 | Every page meets WCAG 2.2 level AA, including the code editor and live results.                                                                                                                                                                                                                                                        | Owner    |
-| GEN-03 | An institution can host the product on its own server, with no paid service. Only password recovery needs an outside system: an e-mail server.                                                                                                                                                                                         | Owner    |
-| GEN-04 | The website and its API share one address and accept requests only from it.                                                                                                                                                                                                                                                            | Owner    |
-| GEN-05 | No v1 data is migrated. v1 isn't running anywhere, as far as the owner knows.                                                                                                                                                                                                                                                          | Owner    |
-| GEN-06 | Personal data is anonymized automatically after a period the installation sets, 2 years by default. Administrators can also do it earlier, on request.                                                                                                                                                                                 | Owner    |
-| GEN-07 | The period counts from the day an exam closes for its submissions and logs, and from the last sign-in for accounts. Anonymizing removes the name, nickname, e-mail, student ID and IP addresses, and the submitted code with its compiler messages, program output and copies in the log. Grades stay, so class averages don't change. | Proposed |
+| ID     | Requirement                                                                                                                                                                                                                                                                                                                            | Origin |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| GEN-01 | Every screen, message and e-mail is available in English and Brazilian Portuguese. Users can switch, and more languages can be added later.                                                                                                                                                                                            | Owner  |
+| GEN-02 | Every page meets WCAG 2.2 level AA, including the code editor and live results.                                                                                                                                                                                                                                                        | Owner  |
+| GEN-03 | An institution can host the product on its own server, with no paid service. Only password recovery needs an outside system: an e-mail server.                                                                                                                                                                                         | Owner  |
+| GEN-04 | The website and its API share one address and accept requests only from it.                                                                                                                                                                                                                                                            | Owner  |
+| GEN-05 | No v1 data is migrated. v1 isn't running anywhere, as far as the owner knows.                                                                                                                                                                                                                                                          | Owner  |
+| GEN-06 | Personal data is anonymized automatically after a period the installation sets, 2 years by default. Administrators can also do it earlier, on request.                                                                                                                                                                                 | Owner  |
+| GEN-07 | The period counts from the day an exam closes for its submissions and logs, and from the last sign-in for accounts. Anonymizing removes the name, nickname, e-mail, student ID and IP addresses, and the submitted code with its compiler messages, program output and copies in the log. Grades stay, so class averages don't change. | Owner  |
 
 ### 6.11 Installation and releases
 
@@ -238,12 +238,7 @@ Not planned for the first release:
 
 ## 8. Open decisions
 
-OD-1 to OD-5 of draft v0.1 were decided on 2026-12-24 and are now requirements. Still open:
-
-| ID   | Question                                                          | Proposal                                                                    |
-| ---- | ----------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| OD-6 | How much tolerance do decimals get (PRB-09)?                      | 0.000001, absolute or relative, and the teacher can change it for a problem |
-| OD-7 | Requirements still marked **Proposed**: DIS-06, RNK-05 and GEN-07 | As written                                                                  |
+None. The questions of earlier drafts (OD-1 to OD-7) were decided on 2026-12-24 and are now requirements. New ones go here, starting at OD-8.
 
 ## 9. Risks
 
