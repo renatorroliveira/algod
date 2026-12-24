@@ -2,14 +2,14 @@
 
 | Field        | Value                                        |
 | ------------ | -------------------------------------------- |
-| Status       | Draft v0.3. High-level strategy, no code yet |
+| Status       | Draft v0.4. High-level strategy, no code yet |
 | Owner        | Renato Oliveira                              |
 | Last updated | 2026-12-24                                   |
 | Requirements | [BRD.md](BRD.md)                             |
 
 Versions and publish dates come from the npm registry, crates.io, nodejs.org and Docker Hub on 2026-12-23. Requirement IDs such as `SUB-03` refer to the BRD.
 
-The owner accepted every choice in section 1 and the libraries in section 11, except zod, which was added later and is **Proposed**. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
+The owner accepted every choice in section 1 and the libraries in section 11. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
 
 ## 1. Summary
 
@@ -409,7 +409,7 @@ The newest stable version that was at least 15 days old on 2026-12-23, except Ru
 | ------------------------------------ | ------- | ---------- |
 | @modelcontextprotocol/server         | 2.5.0   | 2026-12-08 |
 | @modelcontextprotocol/client (tests) | 2.5.0   | 2026-12-08 |
-| zod (**Proposed**)                   | 4.6.7   | 2026-10-12 |
+| zod                                  | 4.6.7   | 2026-10-12 |
 
 It also uses openapi-fetch and i18next, listed above.
 
