@@ -1,0 +1,5 @@
+# Rootless Docker without systemd cgroups, 2026-12-24
+ Cgroup Driver: none
+$ sandbox suite
+Error: this Docker can't run the sandbox safely: no cgroup driver, no memory limits, no swap limits, no processor limits, no process limits
+exit 1

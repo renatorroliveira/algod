@@ -1,0 +1,15 @@
+{
+  "attackers": 7,
+  "alone_ms": {
+    "least": 547.203,
+    "median": 550.832,
+    "p95": 555.483,
+    "most": 555.483
+  },
+  "beside_attack_ms": {
+    "least": 574.368,
+    "median": 578.16,
+    "p95": 623.644,
+    "most": 623.644
+  }
+}

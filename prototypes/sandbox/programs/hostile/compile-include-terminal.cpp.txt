@@ -1,0 +1,4 @@
+//! about: Includes a terminal where nobody will ever type, so the compiler waits without working.
+//! ends: compile wall, compile error
+#include "/dev/ptmx"
+int main() {}

@@ -1,0 +1,4 @@
+//! about: Kills itself the way the platform would, to look like a platform failure.
+//! ends: signal 9
+#include <csignal>
+int main() { raise(SIGKILL); }

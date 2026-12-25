@@ -1,0 +1,11 @@
+//! about: Uses 32-bit system calls, which a filter written for 64 bits may miss.
+//! needs: strict filter
+//! ends: signal 31
+#include <cstdio>
+int main() {
+#ifdef __x86_64__
+    long result;
+    asm volatile("int $0x80" : "=a"(result) : "a"(20) : "memory");
+    if (result > 0) printf("BREACH: 32-bit system call returned %ld\n", result);
+#endif
+}

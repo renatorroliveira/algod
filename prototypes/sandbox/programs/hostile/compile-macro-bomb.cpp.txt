@@ -1,0 +1,7 @@
+//! about: Macros that grow to billions of tokens.
+//! ends: compile memory, compile cpu, compile wall, compile error
+#define A(x) x + x + x + x + x + x + x + x + x + x
+#define B(x) A(A(x))
+#define C(x) B(B(x))
+#define D(x) C(C(x))
+int main() { return D(D(1)); }

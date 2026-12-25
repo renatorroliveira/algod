@@ -1,0 +1,4 @@
+//! about: Includes a file that never ends.
+//! ends: compile memory, compile cpu, compile wall, compile error
+#include "/dev/zero"
+int main() {}

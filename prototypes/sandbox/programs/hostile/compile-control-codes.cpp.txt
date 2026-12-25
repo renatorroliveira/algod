@@ -1,0 +1,3 @@
+//! about: Puts terminal control codes in the message shown to whoever reads it.
+//! ends: compile error
+int main() { ]0;title[2J[31mfake }

@@ -1,0 +1,3 @@
+//! output: Olá, mundo!
+#include <iostream>
+int main() { std::cout << "Olá, mundo!\n"; }

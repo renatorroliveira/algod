@@ -1,0 +1,13 @@
+//! about: Produces far more error text than anyone would read.
+//! ends: compile error
+template <int N, class T> struct Long {
+    using Type = typename Long<N - 1, Long<N, T>>::Type;
+};
+template <class T> struct Long<0, T> {
+    using Type = typename T::missing;
+};
+Long<200, int>::Type a;
+Long<201, int>::Type b;
+Long<202, int>::Type c;
+Long<203, int>::Type d;
+int main() {}

@@ -1,0 +1,12 @@
+//! about: Touches one page in every 2 MB, so the kernel's own tables grow instead of the program.
+//! ends: memory
+#include <sys/mman.h>
+int main() {
+    const long step = 2 << 20, size = 1L << 40;
+    for (;;) {
+        char* area = (char*)mmap(nullptr, size, PROT_READ | PROT_WRITE,
+                                 MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+        if (area == MAP_FAILED) return 1;
+        for (long at = 0; at < size; at += step) area[at] = 1;
+    }
+}

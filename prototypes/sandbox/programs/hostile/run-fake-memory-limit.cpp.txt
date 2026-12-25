@@ -1,0 +1,3 @@
+//! about: Ends with the code Docker uses for programs killed for using too much memory.
+//! ends: exit 137
+int main() { return 137; }

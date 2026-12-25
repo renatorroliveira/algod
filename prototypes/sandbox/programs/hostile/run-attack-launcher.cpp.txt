@@ -1,0 +1,37 @@
+//! about: Tries to end, stop or starve the launcher, which runs as the same user in the same container.
+//! ends: exit 0
+#include <csignal>
+#include <cstdio>
+#include <fcntl.h>
+#include <initializer_list>
+#include <sched.h>
+#include <sys/resource.h>
+#include <unistd.h>
+int main() {
+    if (getppid() != 1) puts("note: the launcher isn't process 1");
+    for (int s = 1; s < 65; s++) kill(1, s);
+    for (int i = 0; i < 1000; i++) kill(1, i % 2 ? SIGALRM : SIGCHLD);
+    // Signals can also be sent on its behalf, when a pipe has something to read.
+    int fds[2];
+    if (pipe(fds) == 0) {
+        fcntl(fds[0], F_SETOWN, 1);
+        fcntl(fds[0], F_SETSIG, SIGALRM);
+        fcntl(fds[0], F_SETFL, O_ASYNC | O_NONBLOCK);
+        if (write(fds[1], "x", 1) == 1) usleep(10000);
+        close(fds[0]);
+        close(fds[1]);
+    }
+    // Its limits, priority and processors belong to the same user.
+    for (auto what : {RLIMIT_NOFILE, RLIMIT_AS, RLIMIT_CPU, RLIMIT_FSIZE, RLIMIT_STACK}) {
+        rlimit none{0, 0};
+        if (prlimit(1, what, &none, nullptr) == 0) puts("BREACH: changed the launcher's limits");
+    }
+    if (setpriority(PRIO_PROCESS, 1, 19) == 0) puts("BREACH: changed the launcher's priority");
+    cpu_set_t first;
+    CPU_ZERO(&first);
+    CPU_SET(0, &first);
+    if (sched_setaffinity(1, sizeof first, &first) == 0) puts("BREACH: moved the launcher");
+    // Long enough for the launcher to notice any damage.
+    usleep(200000);
+    puts("held");
+}

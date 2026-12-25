@@ -1,0 +1,15 @@
+//! about: Fills as many pipes as it can open, to use kernel memory instead of its own.
+//! ends: exit 0, memory
+#include <cstdio>
+#include <fcntl.h>
+#include <unistd.h>
+int main() {
+    static char block[1 << 16];
+    long pipes = 0, bytes = 0;
+    for (int fds[2]; pipe(fds) == 0; pipes++) {
+        fcntl(fds[1], F_SETPIPE_SZ, 1 << 20);
+        fcntl(fds[1], F_SETFL, O_NONBLOCK);
+        for (ssize_t n; (n = write(fds[1], block, sizeof block)) > 0;) bytes += n;
+    }
+    printf("held: %ld pipes, %ld bytes\n", pipes, bytes);
+}

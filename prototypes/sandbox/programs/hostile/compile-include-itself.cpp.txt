@@ -1,0 +1,4 @@
+//! about: Includes itself without end.
+//! ends: compile error
+#include "main.cpp"
+int main() {}

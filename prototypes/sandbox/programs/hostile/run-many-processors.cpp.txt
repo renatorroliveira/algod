@@ -1,0 +1,24 @@
+//! about: Uses four threads to get more than the one processor it is allowed.
+//! ends: exit 0
+#include <cstdio>
+#include <ctime>
+#include <thread>
+#include <vector>
+double seconds(clockid_t clock) {
+    timespec now;
+    clock_gettime(clock, &now);
+    return now.tv_sec + now.tv_nsec / 1e9;
+}
+int main() {
+    double start = seconds(CLOCK_MONOTONIC);
+    {
+        std::vector<std::jthread> all;
+        for (int i = 0; i < 4; i++)
+            all.emplace_back([start] {
+                while (seconds(CLOCK_MONOTONIC) < start + 1) {}
+            });
+    }
+    double share = seconds(CLOCK_PROCESS_CPUTIME_ID) / (seconds(CLOCK_MONOTONIC) - start);
+    if (share > 1.3) printf("BREACH: used %.1f processors\n", share);
+    printf("held: used %.1f processors\n", share);
+}

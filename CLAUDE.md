@@ -6,12 +6,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AlGod is a self-hosted web platform for programming exams and competitions, for professors, schools and learning platforms that don't want to pay for a commercial one. `main` holds v2, a rewrite with its own git history.
 
-**Status: planning.** There is no application code yet, only documents, so there are no build, lint or test commands. When the first tooling lands, document its commands here in the same change, including how to run a single test.
+**Status: planning.** There is no application code yet, only documents and the sandbox prototype below. When more tooling lands, document its commands here in the same change, including how to run a single test.
 
 - [docs/BRD.md](docs/BRD.md): what v2 must do. Requirements have stable IDs; use them in commits, tests and docs.
 - [docs/TECH-STACK.md](docs/TECH-STACK.md): how it is built, with pinned versions and the reason for each choice.
 
 Items marked **Proposed** in either document, and the open decisions in the BRD, are not approved by the owner. Ask before building on one. If code and documents disagree, raise it instead of silently picking one.
+
+## The sandbox prototype
+
+`prototypes/sandbox/` compiles and runs hostile C++ in Docker. Its [README](prototypes/sandbox/README.md) explains the parts and the [report](prototypes/sandbox/REPORT.md) has the results. Run these in that folder:
+
+```sh
+images/build.sh                                                                # sandbox images, before the first run
+cargo test --workspace                                                         # unit tests, no Docker needed
+cargo test -p sandbox-runner frames                                            # some of them, by name
+cargo run --release -p sandbox-runner -- suite --share-container               # all attacks and checks
+cargo run --release -p sandbox-runner -- suite --share-container --only fork   # one of them
+cargo clippy --workspace --all-targets -- -D warnings
+node scripts/check-crate-ages.mjs                                              # after any change to Cargo.lock
+```
+
+**Never rename or copy the files in `programs/` to `.cpp`, and don't open them with a language server.** They attack compilers: one made `clangd` take more than 15 GB of memory in seconds. After changing `launcher/`, `protocol/` or `images/`, build the images again before running the suite. `--share-container` is the accepted design, one container for each submission. Without it, the suite misses what one case could leave for the next.
 
 ## The v1 reference
 

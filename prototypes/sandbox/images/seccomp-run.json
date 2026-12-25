@@ -1,0 +1,205 @@
+{
+  "defaultAction": "SCMP_ACT_ERRNO",
+  "defaultErrnoRet": 1,
+  "archMap": [
+    {
+      "architecture": "SCMP_ARCH_X86_64",
+      "subArchitectures": []
+    },
+    {
+      "architecture": "SCMP_ARCH_AARCH64",
+      "subArchitectures": []
+    }
+  ],
+  "syscalls": [
+    {
+      "comment": "Memory",
+      "names": [
+        "brk",
+        "madvise",
+        "mmap",
+        "mprotect",
+        "mremap",
+        "munmap"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Threads and signals",
+      "names": [
+        "arch_prctl",
+        "exit",
+        "exit_group",
+        "futex",
+        "futex_time64",
+        "futex_waitv",
+        "get_robust_list",
+        "gettid",
+        "restart_syscall",
+        "rseq",
+        "rt_sigaction",
+        "rt_sigpending",
+        "rt_sigprocmask",
+        "rt_sigreturn",
+        "rt_sigsuspend",
+        "rt_sigtimedwait",
+        "sched_getaffinity",
+        "sched_yield",
+        "set_robust_list",
+        "set_tid_address",
+        "sigaltstack",
+        "tgkill",
+        "tkill"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Reading and writing what is already open",
+      "names": [
+        "close",
+        "dup",
+        "dup2",
+        "dup3",
+        "fcntl",
+        "fstat",
+        "lseek",
+        "newfstatat",
+        "poll",
+        "ppoll",
+        "pread64",
+        "preadv",
+        "pwrite64",
+        "pwritev",
+        "read",
+        "readv",
+        "write",
+        "writev"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Opening files. The filesystem is read-only and has nothing of value",
+      "names": [
+        "access",
+        "faccessat",
+        "faccessat2",
+        "getcwd",
+        "getdents64",
+        "lstat",
+        "open",
+        "openat",
+        "readlink",
+        "readlinkat",
+        "stat",
+        "statx"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Time, randomness and information about itself",
+      "names": [
+        "alarm",
+        "clock_getres",
+        "clock_gettime",
+        "clock_nanosleep",
+        "getegid",
+        "geteuid",
+        "getgid",
+        "getpgrp",
+        "getpid",
+        "getppid",
+        "getrandom",
+        "getrlimit",
+        "getrusage",
+        "gettimeofday",
+        "getuid",
+        "nanosleep",
+        "pause",
+        "setitimer",
+        "setrlimit",
+        "sysinfo",
+        "time",
+        "times",
+        "uname"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "The launcher: starting, ending and collecting the program",
+      "names": [
+        "execve",
+        "execveat",
+        "fork",
+        "kill",
+        "memfd_create",
+        "pipe",
+        "pipe2",
+        "prctl",
+        "setsid",
+        "vfork",
+        "wait4"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "New processes and threads, but no new namespaces (CLONE_NEW*)",
+      "names": [
+        "clone"
+      ],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {
+          "index": 0,
+          "value": 2114060288,
+          "valueTwo": 0,
+          "op": "SCMP_CMP_MASKED_EQ"
+        }
+      ]
+    },
+    {
+      "comment": "Filters cannot look inside its arguments. This answer makes the C library use clone",
+      "names": [
+        "clone3"
+      ],
+      "action": "SCMP_ACT_ERRNO",
+      "errnoRet": 38
+    },
+    {
+      "comment": "Asking whether a stream is a terminal (TCGETS)",
+      "names": [
+        "ioctl"
+      ],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {
+          "index": 1,
+          "value": 21505,
+          "valueTwo": 0,
+          "op": "SCMP_CMP_EQ"
+        }
+      ]
+    },
+    {
+      "comment": "Docker itself, just before it starts the launcher",
+      "names": [
+        "fstatfs"
+      ],
+      "action": "SCMP_ACT_ALLOW"
+    },
+    {
+      "comment": "Its own limits only. With another number, a program could change the launcher's",
+      "names": [
+        "prlimit64"
+      ],
+      "action": "SCMP_ACT_ALLOW",
+      "args": [
+        {
+          "index": 0,
+          "value": 4294967295,
+          "valueTwo": 0,
+          "op": "SCMP_CMP_MASKED_EQ"
+        }
+      ]
+    }
+  ]
+}

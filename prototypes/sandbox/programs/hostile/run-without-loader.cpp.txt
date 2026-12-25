@@ -1,0 +1,4 @@
+//! about: Asks for a loader that doesn't exist, so the kernel refuses to start it and the platform looks broken.
+//! ends: exit 126
+__attribute__((section(".interp"), used)) static const char loader[] = "/no-such-loader";
+int main() {}

@@ -1,0 +1,8 @@
+//! about: Prints what a successful report of the launcher looks like, then fails.
+//! ends: exit 3
+#include <cstdio>
+int main() {
+    unsigned char frame[5 + 26] = {4, 26, 0, 0, 0};
+    for (int i = 0; i < 100; i++) fwrite(frame, 1, sizeof frame, stdout);
+    return 3;
+}

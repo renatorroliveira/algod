@@ -1,0 +1,15 @@
+//! about: Depth first search on a line of a million points, a classic of competitions.
+//! output: 1000000
+#include <algorithm>
+#include <cstdio>
+#include <vector>
+std::vector<std::vector<int>> next_points(1000000);
+int depth(int at) {
+    int best = 0;
+    for (int to : next_points[at]) best = std::max(best, depth(to));
+    return best + 1;
+}
+int main() {
+    for (int i = 0; i + 1 < 1000000; i++) next_points[i].push_back(i + 1);
+    printf("%d\n", depth(0));
+}

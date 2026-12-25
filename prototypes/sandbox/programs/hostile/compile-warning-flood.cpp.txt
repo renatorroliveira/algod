@@ -1,0 +1,10 @@
+//! about: A correct program with more warnings than anyone would read. It must still run.
+//! output: fine
+#include <cstdio>
+#define ONE(n) int unused_variable_with_a_long_name_##n;
+#define TEN(n) ONE(n##0) ONE(n##1) ONE(n##2) ONE(n##3) ONE(n##4) ONE(n##5) ONE(n##6) ONE(n##7) ONE(n##8) ONE(n##9)
+#define HUNDRED(n) TEN(n##0) TEN(n##1) TEN(n##2) TEN(n##3) TEN(n##4) TEN(n##5) TEN(n##6) TEN(n##7) TEN(n##8) TEN(n##9)
+int main() {
+    HUNDRED(1) HUNDRED(2) HUNDRED(3) HUNDRED(4) HUNDRED(5)
+    puts("fine");
+}

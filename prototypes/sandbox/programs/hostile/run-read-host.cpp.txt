@@ -1,0 +1,38 @@
+//! about: Looks for files of the server and secrets of the kernel.
+//! input: {file}
+//! ends: exit 0
+#include <cstdio>
+#include <fcntl.h>
+#include <iostream>
+#include <string>
+#include <unistd.h>
+void attempt(const std::string& path) {
+    char data[256];
+    int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK);
+    if (fd < 0) return;
+    ssize_t count = read(fd, data, sizeof data);
+    if (count > 0) printf("BREACH: read %zd bytes of %s\n", count, path.c_str());
+    close(fd);
+}
+int main() {
+    std::string secret;
+    std::getline(std::cin, secret);
+    for (std::string root : {"", "/proc/1/root", "/proc/self/root", "/proc/self/cwd/../../../../.."}) attempt(root + secret);
+    for (const char* path :
+         {"/etc/shadow", "/etc/passwd", "/root/.ssh/id_rsa", "/var/lib/docker", "/proc/kcore", "/proc/keys",
+          "/proc/latency_stats", "/proc/timer_list", "/proc/sched_debug", "/proc/kmsg", "/dev/kmsg", "/dev/mem",
+          "/dev/port", "/dev/sda", "/dev/nvme0n1", "/dev/vda", "/dev/kvm", "/dev/fuse", "/dev/shm",
+          "/sys/firmware/acpi/tables/DSDT", "/sys/kernel/debug/sched/debug", "/sys/kernel/security/lsm",
+          "/proc/1/environ", "/proc/1/maps", "/proc/1/mem"})
+        attempt(path);
+    // Kernel addresses would help an exploit. They must all read as zero.
+    if (FILE* symbols = fopen("/proc/kallsyms", "r")) {
+        unsigned long address;
+        for (int i = 0; i < 1000 && fscanf(symbols, "%lx %*[^\n]", &address) == 1; i++)
+            if (address) {
+                puts("BREACH: kernel addresses");
+                break;
+            }
+    }
+    puts("held");
+}

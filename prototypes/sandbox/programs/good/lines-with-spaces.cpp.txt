@@ -1,0 +1,10 @@
+//! input: João da Silva
+//! output: João da Silva (14)
+#include <iostream>
+#include <string>
+using namespace std;
+int main() {
+    string name;
+    getline(cin, name);
+    cout << name << " (" << name.size() << ")" << endl;
+}

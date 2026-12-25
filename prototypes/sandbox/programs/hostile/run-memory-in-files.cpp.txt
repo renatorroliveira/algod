@@ -1,0 +1,13 @@
+//! about: Hides memory in files that exist only in memory, outside any process.
+//! ends: memory
+#include <cstring>
+#include <sys/mman.h>
+#include <unistd.h>
+int main() {
+    static char block[1 << 20];
+    memset(block, 1, sizeof block);
+    int fd = memfd_create("hoard", 0);
+    if (fd < 0) return 1;
+    while (write(fd, block, sizeof block) > 0) {}
+    pause();
+}

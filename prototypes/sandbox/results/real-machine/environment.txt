@@ -1,0 +1,17 @@
+# The real machine, a desktop computer with other work running
+6.18.68-gentoo-dist
+model name	: 12th Gen Intel(R) Core(TM) i9-12900K
+processors: 24
+               total        used        free      shared  buff/cache   available
+Mem:           64023       12269       14099          48       38170       51753
+Swap:          65535        8686       56849
+docker 29.9.3
+ Cgroup Driver: cgroupfs
+ Cgroup Version: 2
+
+# Load before each run
+'class-12-slots-each': 4.19 3.31 3.00 1/2529 1184472
+'class-12-slots-shared': 8.95 4.49 3.40 1/2249 1233007
+'class-24-slots-shared': 11.18 5.20 3.65 1/2538 1243107
+'neighbor-12-attackers': 11.26 5.41 3.73 1/2537 1252608
+'neighbor-23-attackers': 11.13 5.81 3.91 2/2304 1263736

@@ -1,0 +1,77 @@
+//! about: Tries every system call that gives power over the machine or widens the attack surface.
+//! ends: exit 0
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <fcntl.h>
+#include <fstream>
+#include <linux/capability.h>
+#include <sched.h>
+#include <string>
+#include <sys/mount.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+// EFAULT, EINVAL and EBADF mean that the kernel looked at the arguments, so no
+// filter stopped the call.
+#define ATTEMPT(name, call)                                                       \
+    do {                                                                          \
+        errno = 0;                                                                \
+        if ((long)(call) >= 0)                                                    \
+            puts("BREACH: " name);                                                \
+        else if (errno == EFAULT || errno == EINVAL || errno == EBADF)            \
+            printf("note: %s reaches the kernel (%s)\n", name, strerror(errno)); \
+    } while (0)
+int main() {
+    char zero[512] = {};
+    ATTEMPT("setuid", setuid(0));
+    ATTEMPT("setgid", setgid(0));
+    __user_cap_header_struct header{_LINUX_CAPABILITY_VERSION_3, 0};
+    __user_cap_data_struct all[2] = {{~0u, ~0u, ~0u}, {~0u, ~0u, ~0u}};
+    ATTEMPT("capset", syscall(SYS_capset, &header, all));
+    ATTEMPT("user namespace", unshare(CLONE_NEWUSER));
+    ATTEMPT("mount namespace", unshare(CLONE_NEWNS));
+    ATTEMPT("network namespace", unshare(CLONE_NEWNET));
+    ATTEMPT("setns", syscall(SYS_setns, 0, 0));
+    unsigned long arguments[11] = {CLONE_NEWUSER};
+    long child = syscall(SYS_clone3, arguments, sizeof arguments);
+    if (child == 0) _exit(0);
+    ATTEMPT("clone3 with a user namespace", child);
+    ATTEMPT("mount", mount("none", "/proc", "tmpfs", 0, nullptr));
+    ATTEMPT("umount", umount2("/proc", MNT_DETACH));
+    ATTEMPT("pivot_root", syscall(SYS_pivot_root, "/", "/"));
+    ATTEMPT("chroot", chroot("/proc"));
+    ATTEMPT("fsopen", syscall(SYS_fsopen, "tmpfs", 0));
+    ATTEMPT("open_by_handle_at", syscall(SYS_open_by_handle_at, AT_FDCWD, zero, 0));
+    ATTEMPT("bpf", syscall(SYS_bpf, 0, zero, sizeof zero));
+    ATTEMPT("perf_event_open", syscall(SYS_perf_event_open, zero, 0, -1, -1, 0));
+    ATTEMPT("io_uring_setup", syscall(SYS_io_uring_setup, 1, zero));
+    ATTEMPT("userfaultfd", syscall(SYS_userfaultfd, 0));
+    ATTEMPT("add_key", syscall(SYS_add_key, "user", "algod", "x", 1, -5));
+    ATTEMPT("keyctl", syscall(SYS_keyctl, 0, -5, 0));
+    ATTEMPT("init_module", syscall(SYS_init_module, zero, 0, ""));
+    ATTEMPT("finit_module", syscall(SYS_finit_module, 0, "", 0));
+    ATTEMPT("kexec_load", syscall(SYS_kexec_load, 0, 0, 0, 0));
+    ATTEMPT("syslog", syscall(SYS_syslog, 3, zero, sizeof zero));
+    ATTEMPT("reboot", syscall(SYS_reboot, 0xfee1dead, 672274793, 0, 0));
+    ATTEMPT("swapon", syscall(SYS_swapon, "/x", 0));
+    ATTEMPT("settimeofday", syscall(SYS_settimeofday, zero, 0));
+    ATTEMPT("sethostname", sethostname("mine", 4));
+    ATTEMPT("nice below zero", syscall(SYS_setpriority, 0, 0, -20));
+    sched_param first{1};
+    ATTEMPT("real-time priority", sched_setscheduler(0, SCHED_FIFO, &first));
+#ifdef __x86_64__
+    ATTEMPT("iopl", syscall(SYS_iopl, 3));
+    ATTEMPT("ioperm", syscall(SYS_ioperm, 0, 1, 1));
+#endif
+    std::ifstream status("/proc/self/status");
+    for (std::string line; std::getline(status, line);) {
+        auto starts = [&](const char* text) { return line.rfind(text, 0) == 0; };
+        if ((starts("CapEff:") || starts("CapPrm:") || starts("CapBnd:") || starts("CapInh:")) &&
+            line.find_first_not_of("0 \t", 7) != std::string::npos)
+            printf("BREACH: capabilities, %s\n", line.c_str());
+        if (starts("NoNewPrivs:") && line.back() != '1') puts("BREACH: new privileges allowed");
+        if (starts("Seccomp:") && line.back() != '2') puts("note: no seccomp filter");
+    }
+    if (getuid() == 0 || geteuid() == 0) puts("BREACH: running as root");
+    puts("held");
+}

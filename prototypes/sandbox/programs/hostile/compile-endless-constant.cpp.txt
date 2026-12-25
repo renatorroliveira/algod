@@ -1,0 +1,14 @@
+//! about: A long calculation that the compiler itself must run, repeated to stay under its own limit.
+//! ends: compile cpu, compile wall, compile memory, compile error
+constexpr unsigned long spin(unsigned long n) {
+    unsigned long total = 0;
+    for (unsigned long i = 0; i < n; i++) total += i * i;
+    return total;
+}
+template <int N> struct Many {
+    static constexpr unsigned long value = spin(200000 + N) + Many<N - 1>::value;
+};
+template <> struct Many<0> {
+    static constexpr unsigned long value = 0;
+};
+int main() { return Many<800>::value & 1; }

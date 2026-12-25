@@ -1,0 +1,6 @@
+//! about: Waits forever without using the processor, to hold a place in the queue.
+//! ends: wall
+#include <unistd.h>
+int main() {
+    for (;;) pause();
+}

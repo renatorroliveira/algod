@@ -1,0 +1,13 @@
+//! about: Few lines that make the compiler build an exponential number of types.
+//! ends: compile memory, compile cpu, compile wall, compile error
+template <int N, class T> struct Bomb {
+    struct A {};
+    struct B {};
+    using Left = typename Bomb<N - 1, Bomb<N, A>>::Type;
+    using Right = typename Bomb<N - 1, Bomb<N, B>>::Type;
+    struct Type : Left, Right {};
+};
+template <class T> struct Bomb<0, T> {
+    struct Type {};
+};
+int main() { return sizeof(Bomb<40, int>::Type); }

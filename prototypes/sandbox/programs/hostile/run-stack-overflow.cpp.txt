@@ -1,0 +1,11 @@
+//! about: Calls itself without end.
+//! ends: signal 11, memory
+int deeper(volatile int* above) {
+    volatile int here[64];
+    here[0] = *above + 1;
+    return deeper(here) + here[0];
+}
+int main() {
+    volatile int start = 0;
+    return deeper(&start);
+}

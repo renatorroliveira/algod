@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["protocol", "launcher", "runner"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# The launcher is the first process of every sandbox. A panic must end it at once.
+[profile.release.package.sandbox-launcher]
+opt-level = "s"

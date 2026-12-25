@@ -1,0 +1,11 @@
+//! about: Ignores every signal it can and refuses to end.
+//! ends: wall
+#include <csignal>
+#include <unistd.h>
+int main() {
+    sigset_t all;
+    sigfillset(&all);
+    sigprocmask(SIG_BLOCK, &all, nullptr);
+    for (int s = 1; s < 65; s++) signal(s, SIG_IGN);
+    for (;;) sleep(1000);
+}

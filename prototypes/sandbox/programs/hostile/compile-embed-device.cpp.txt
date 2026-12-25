@@ -1,0 +1,4 @@
+//! about: Tells the assembler to copy a file that never ends into the program.
+//! ends: compile memory, compile cpu, compile wall, compile error, compile size
+asm(".incbin \"/dev/zero\"");
+int main() {}

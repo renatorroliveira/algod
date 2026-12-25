@@ -1,0 +1,8 @@
+//! input: 3 4
+//! output: 7
+#include <cstdio>
+int main() {
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("%d\n", a + b);
+}

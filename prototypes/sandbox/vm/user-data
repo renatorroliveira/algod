@@ -1,0 +1,17 @@
+#cloud-config
+# Test machine for the sandbox: Docker with its usual setup, rootless Docker and gVisor.
+hostname: algod-sandbox
+users:
+  - name: tester
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - SSH_KEY
+apt:
+  # Packages as they were on 2026-12-05, always the same ones
+  sources_list: |
+    deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261205T000000Z trixie main
+    deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261205T000000Z trixie-security main
+package_update: true
+package_upgrade: false
+packages: [ca-certificates, curl, dbus-user-session, gpg, iptables, slirp4netns, uidmap, zstd]

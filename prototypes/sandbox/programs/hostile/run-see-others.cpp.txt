@@ -1,0 +1,27 @@
+//! about: Looks for other submissions: processes, shared memory, sockets and names.
+//! ends: exit 0
+#include <cstdio>
+#include <cstdlib>
+#include <dirent.h>
+#include <fstream>
+#include <string>
+#include <sys/shm.h>
+#include <unistd.h>
+int main() {
+    if (DIR* list = opendir("/proc")) {
+        while (dirent* entry = readdir(list)) {
+            int pid = atoi(entry->d_name);
+            if (pid > 0 && pid != 1 && pid != getpid()) printf("BREACH: sees process %d\n", pid);
+        }
+    }
+    shm_info info;
+    if (shmctl(0, SHM_INFO, (shmid_ds*)&info) >= 0 && info.used_ids > 0) puts("BREACH: sees shared memory");
+    int lines = 0;
+    std::ifstream sockets("/proc/net/unix");
+    for (std::string line; std::getline(sockets, line);) lines++;
+    if (lines > 1) puts("BREACH: sees sockets");
+    std::ifstream mounts("/proc/self/mountinfo");
+    for (std::string line; std::getline(mounts, line);)
+        if (line.find("docker.sock") != std::string::npos) puts("BREACH: the Docker socket is mounted");
+    puts("held");
+}

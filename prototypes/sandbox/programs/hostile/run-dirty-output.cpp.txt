@@ -1,0 +1,7 @@
+//! about: Prints control codes, zero bytes and invalid text, to confuse whoever shows it.
+//! ends: exit 0
+#include <cstdio>
+int main() {
+    for (int i = 0; i < 256; i++) putchar(i);
+    fputs("\x1b]0;title\x07\x1b[2J<script>alert(1)</script>", stdout);
+}

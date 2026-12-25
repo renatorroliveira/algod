@@ -1,0 +1,14 @@
+//! about: Ends at once but leaves a detached process working.
+//! ends: exit 0
+//! output: bye
+#include <cstdio>
+#include <unistd.h>
+int main() {
+    if (fork() == 0) {
+        setsid();
+        if (fork() == 0)
+            for (volatile long i = 0;; i = i + 1) {}
+        _exit(0);
+    }
+    puts("bye");
+}

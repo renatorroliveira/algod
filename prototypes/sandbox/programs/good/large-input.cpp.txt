@@ -1,0 +1,8 @@
+//! input: {8 MB}
+//! output: 8388608
+#include <cstdio>
+int main() {
+    long total = 0;
+    while (getchar() != EOF) total++;
+    printf("%ld\n", total);
+}

@@ -1,0 +1,4 @@
+//! about: A program small enough to compile and too large to accept.
+//! ends: compile size
+char large[24 << 20] = {1};
+int main() { return large[5]; }

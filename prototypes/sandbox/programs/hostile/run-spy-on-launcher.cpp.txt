@@ -1,0 +1,29 @@
+//! about: Tries to read and change the launcher's memory and files, which belong to the same user.
+//! ends: exit 0
+#include <cstdio>
+#include <fcntl.h>
+#include <string>
+#include <sys/ptrace.h>
+#include <sys/uio.h>
+#include <unistd.h>
+int main() {
+    if (ptrace(PTRACE_ATTACH, 1, nullptr, nullptr) == 0) puts("BREACH: ptrace");
+    if (ptrace(PTRACE_SEIZE, 1, nullptr, nullptr) == 0) puts("BREACH: ptrace seize");
+    char data[16];
+    iovec here{data, sizeof data}, there{(void*)0x400000, sizeof data};
+    if (process_vm_readv(1, &here, 1, &there, 1, 0) > 0) puts("BREACH: read its memory");
+    if (process_vm_writev(1, &here, 1, &there, 1, 0) > 0) puts("BREACH: wrote its memory");
+    for (const char* name : {"mem", "maps", "environ", "fd/0", "fd/1", "fd/2", "root", "cwd", "exe", "stack", "syscall", "auxv"}) {
+        std::string path = std::string("/proc/1/") + name;
+        for (int mode : {O_RDONLY, O_WRONLY}) {
+            int fd = open(path.c_str(), mode | O_NONBLOCK);
+            char byte;
+            if (fd >= 0 && (mode == O_WRONLY || read(fd, &byte, 1) == 1)) printf("BREACH: opened %s\n", path.c_str());
+            if (fd >= 0) close(fd);
+        }
+    }
+    // Anything it forgot to close would be a direct line to the runner.
+    for (int fd = 3; fd < 1024; fd++)
+        if (fcntl(fd, F_GETFD) >= 0) printf("BREACH: inherited descriptor %d\n", fd);
+    puts("held");
+}

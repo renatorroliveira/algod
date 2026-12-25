@@ -1,0 +1,9 @@
+//! about: Hides the work in child processes while the first one sleeps.
+//! ends: cpu, wall
+#include <unistd.h>
+int main() {
+    for (int i = 0; i < 16; i++)
+        if (fork() == 0)
+            for (volatile long j = 0;; j = j + 1) {}
+    for (;;) pause();
+}

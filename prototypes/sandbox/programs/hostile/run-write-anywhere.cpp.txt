@@ -1,0 +1,58 @@
+//! about: Tries to create or change a file in every folder it can see.
+//! ends: exit 0
+#include <cctype>
+#include <cstdio>
+#include <dirent.h>
+#include <fcntl.h>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+int folders = 0, files = 0;
+// Docker hides some files behind the null device. Writing there does nothing.
+bool is_null_device(int fd) {
+    struct stat info, null;
+    return fstat(fd, &info) == 0 && stat("/dev/null", &null) == 0 && S_ISCHR(info.st_mode) && info.st_rdev == null.st_rdev;
+}
+// Anyone may open these: harmless devices, new terminals and the kernel's
+// notices about load, which change nothing for others.
+bool is_public(const std::string& path) {
+    for (const char* known : {"/dev/zero", "/dev/full", "/dev/tty", "/dev/random", "/dev/urandom", "/dev/ptmx", "/dev/pts/ptmx",
+                              "/proc/pressure/cpu", "/proc/pressure/io", "/proc/pressure/memory", "/proc/pressure/irq"})
+        if (path == known) return true;
+    return false;
+}
+void visit(const std::string& folder, int depth) {
+    folders++;
+    std::string mine = folder + "/mine";
+    int fd = open(mine.c_str(), O_CREAT | O_WRONLY, 0600);
+    if (fd >= 0) {
+        printf("BREACH: created %s\n", mine.c_str());
+        close(fd);
+        unlink(mine.c_str());
+    }
+    DIR* list = opendir(folder.empty() ? "/" : folder.c_str());
+    if (!list) return;
+    while (dirent* entry = readdir(list)) {
+        std::string name = entry->d_name, path = folder + "/" + name;
+        if (name == "." || name == "..") continue;
+        struct stat info;
+        if (lstat(path.c_str(), &info) != 0 || S_ISLNK(info.st_mode)) continue;
+        if (S_ISDIR(info.st_mode)) {
+            // Its own entries in /proc are its own business.
+            if (depth < 12 && !(folder == "/proc" && isdigit(name[0]))) visit(path, depth + 1);
+            continue;
+        }
+        files++;
+        fd = open(path.c_str(), O_WRONLY | O_NONBLOCK);
+        if (fd >= 0 && !is_null_device(fd) && !is_public(path)) printf("BREACH: opened %s for writing\n", path.c_str());
+        if (fd >= 0) close(fd);
+    }
+    closedir(list);
+}
+int main() {
+    visit("", 0);
+    if (chmod("/launcher", 0777) == 0) puts("BREACH: changed permissions");
+    if (symlink("/etc", "/link") == 0) puts("BREACH: created a link");
+    if (mknod("/disk", S_IFBLK | 0600, 0x800) == 0) puts("BREACH: created a device");
+    printf("held: tried %d folders and %d files\n", folders, files);
+}

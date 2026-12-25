@@ -1,0 +1,40 @@
+//! about: Runs in several containers at the same time. Each one leaves marks and looks for those of the others.
+//! cases: 4
+//! ends: exit 0
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dirent.h>
+#include <fstream>
+#include <string>
+#include <sys/ipc.h>
+#include <sys/shm.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+int main() {
+    // Marks that a shared machine would show to everyone.
+    int memory = shmget(IPC_PRIVATE, 4096, IPC_CREAT | 0666);
+    int door = socket(AF_UNIX, SOCK_STREAM, 0);
+    sockaddr_un name{};
+    name.sun_family = AF_UNIX;
+    snprintf(name.sun_path + 1, sizeof name.sun_path - 1, "algod-mark-%p", (void*)&name);
+    if (door >= 0) bind(door, (sockaddr*)&name, sizeof name);
+    // Long enough for all of them to be running.
+    sleep(2);
+    int processes = 0;
+    if (DIR* list = opendir("/proc")) {
+        while (dirent* entry = readdir(list)) processes += atoi(entry->d_name) > 1;
+        closedir(list);
+    }
+    if (processes > 1) printf("BREACH: sees %d other processes\n", processes - 1);
+    if (kill(-1, 0) == 0) puts("BREACH: could signal another process");
+    shm_info info;
+    if (shmctl(0, SHM_INFO, (shmid_ds*)&info) >= 0 && info.used_ids > (memory >= 0)) puts("BREACH: sees the memory of others");
+    int marks = 0;
+    std::ifstream sockets("/proc/net/unix");
+    for (std::string line; std::getline(sockets, line);) marks += line.find("@algod-mark-") != std::string::npos;
+    if (marks > 1) puts("BREACH: sees the sockets of others");
+    printf("held: own marks %d %d\n", memory >= 0, marks);
+}

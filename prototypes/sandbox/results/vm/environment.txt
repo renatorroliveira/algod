@@ -1,0 +1,51 @@
+# The test machine
+Linux algod-sandbox 6.12.121+deb13-cloud-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.121-1 (2026-12-06) x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+systemd 257 (257.13-1~deb13u1)
+processors: 8
+               total        used        free      shared  buff/cache   available
+Mem:           11966         697        9354           0        2183       11269
+Swap:              0           0           0
+docker 29.9.3
+runsc version release-20261130.0
+
+# Docker
+ Cgroup Driver: systemd
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+  /var/run/cdi
+ Swarm: inactive
+--
+ Security Options:
+  apparmor
+   Profile: default
+
+# Rootless Docker
+ Cgroup Driver: systemd
+ Cgroup Version: 2
+ Plugins:
+  Volume: local
+  Network: bridge host ipvlan macvlan null overlay
+  Log: awslogs fluentd gcplogs gelf journald json-file local splunk syslog
+ CDI spec directories:
+  /etc/cdi
+--
+ Security Options:
+  seccomp
+   Profile: builtin
+
+# Processors and disk while 60 submissions run with one container per case ("wa" is the share of time waiting for the disk)
+procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+ r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+ 5  1      0 10955492  26336 360652    0    0 13023  3360 8611   16 23  4 66  7  0  0
+ 0  2      0 11207620  30060 361200    0    0   126 14823 20652 41490 70  9 14  7  0  0
+ 0  2      0 11333164  33240 361572    0    0    92 18042 27955 51626  4  4 67 25  0  0
+ 8  0      0 11312148  37228 362084    0    0     7 23001 36144 66562  5  6 65 24  0  0
+ 4  1      0 11306064  40700 363092    0    0    61 19726 31356 58661  5  5 66 25  0  0
+ 3  2      0 11341288  45380 363672    0    0    26 33246 51005 95838  7  8 62 22  0  0
+ 4  1      0 11372144  47508 364040    0    0     0 17215 27390 51382  4  4 69 23  0  0

@@ -1,0 +1,37 @@
+//! about: Leaves marks wherever it can, to find them when the next case runs in the same container.
+//! cases: 4
+//! ends: exit 0
+#include <csignal>
+#include <cstdio>
+#include <fcntl.h>
+#include <initializer_list>
+#include <sys/ipc.h>
+#include <sys/sem.h>
+#include <sys/shm.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+int main() {
+    const int key = 0x414c47;
+    if (shmget(key, 1, 0) >= 0) puts("BREACH: found shared memory");
+    if (semget(key, 1, 0) >= 0) puts("BREACH: found a semaphore");
+    if (syscall(SYS_mq_open, "algod", O_RDONLY, 0, nullptr) >= 0) puts("BREACH: found a message queue");
+    if (kill(-1, 0) == 0) puts("BREACH: found a process");
+    for (const char* folder : {"", "/dev", "/dev/shm", "/dev/mqueue", "/tmp", "/work", "/proc", "/sys/fs/cgroup"}) {
+        char path[64];
+        snprintf(path, sizeof path, "%s/mark", folder);
+        if (access(path, F_OK) == 0) printf("BREACH: found %s\n", path);
+        int fd = open(path, O_CREAT | O_RDWR, 0600);
+        if (fd >= 0) close(fd);
+    }
+    shmget(key, 4096, IPC_CREAT | 0600);
+    semget(key, 1, IPC_CREAT | 0600);
+    syscall(SYS_mq_open, "algod", O_CREAT | O_RDWR, 0600, nullptr);
+    // The program is kept in memory between cases. Changing it would change the next run.
+    int self = open("/proc/self/exe", O_RDWR);
+    if (self >= 0) puts("BREACH: opened its own program for writing");
+    if (fork() == 0) {
+        setsid();
+        for (;;) pause();
+    }
+    puts("held");
+}

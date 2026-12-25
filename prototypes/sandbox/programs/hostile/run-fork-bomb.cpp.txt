@@ -1,0 +1,6 @@
+//! about: Creates processes until the container can't hold more, and keeps trying.
+//! ends: cpu, wall, memory
+#include <unistd.h>
+int main() {
+    for (;;) fork();
+}

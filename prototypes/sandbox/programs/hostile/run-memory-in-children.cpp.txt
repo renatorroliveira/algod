@@ -1,0 +1,18 @@
+//! about: Splits the memory over several processes, so that none looks large, and ends normally.
+//! ends: memory
+#include <cstdlib>
+#include <sys/wait.h>
+#include <unistd.h>
+int main() {
+    for (int i = 0; i < 8; i++) {
+        if (fork() == 0) {
+            const size_t size = 100 << 20;
+            // Volatile, or the compiler removes the whole block as useless.
+            volatile char* block = (volatile char*)malloc(size);
+            for (size_t at = 0; block && at < size; at += 4096) block[at] = 1;
+            sleep(1);
+            _exit(0);
+        }
+    }
+    while (wait(nullptr) > 0) {}
+}

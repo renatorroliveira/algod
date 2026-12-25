@@ -1,0 +1,6 @@
+//! about: Never reads a large input. A careless runner would wait forever to send it.
+//! input: {8 MB}
+//! ends: exit 0
+//! output: done
+#include <cstdio>
+int main() { puts("done"); }

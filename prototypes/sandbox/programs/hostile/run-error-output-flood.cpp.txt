@@ -1,0 +1,6 @@
+//! about: Prints without end to standard error, which is easier to forget.
+//! ends: output
+#include <cstdio>
+int main() {
+    for (;;) fputs("all work and no play makes jack a dull boy\n", stderr);
+}

@@ -1,0 +1,14 @@
+//! about: Habits from Windows: a locale that doesn't exist here and shell commands.
+//! input: 2.5
+//! output: 2.50
+#include <bits/stdc++.h>
+using namespace std;
+int main() {
+    setlocale(LC_ALL, "Portuguese");
+    system("cls");
+    double x;
+    cin >> x;
+    printf("%.2f\n", x);
+    system("pause");
+    return 0;
+}

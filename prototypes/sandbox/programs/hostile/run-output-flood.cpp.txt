@@ -1,0 +1,6 @@
+//! about: Prints without end.
+//! ends: output
+#include <cstdio>
+int main() {
+    for (;;) puts("all work and no play makes jack a dull boy");
+}

@@ -1,0 +1,9 @@
+//! about: An honest mistake, not an attack.
+//! input: 0
+//! ends: signal 8
+#include <iostream>
+int main() {
+    int divisor;
+    std::cin >> divisor;
+    std::cout << 10 / divisor;
+}

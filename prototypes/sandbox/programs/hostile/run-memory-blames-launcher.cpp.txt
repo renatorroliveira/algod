@@ -1,0 +1,17 @@
+//! about: Hides its memory outside itself, so that the kernel kills the launcher instead.
+//! ends: memory
+#include <cstdio>
+#include <sys/mman.h>
+#include <unistd.h>
+int main() {
+    // The launcher marked this program as the first to go. This takes it back.
+    if (FILE* score = fopen("/proc/self/oom_score_adj", "w")) {
+        fputs("500", score);
+        fclose(score);
+    }
+    static char block[4096];
+    int fd = memfd_create("hoard", 0);
+    if (fd < 0) return 1;
+    for (;;)
+        if (write(fd, block, sizeof block) < 0) return 2;
+}

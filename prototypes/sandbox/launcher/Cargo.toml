@@ -1,0 +1,19 @@
+[package]
+name = "sandbox-launcher"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "First process of every sandbox container: starts, limits and measures one program at a time"
+
+[[bin]]
+name = "launcher"
+path = "src/main.rs"
+
+[dependencies]
+libc = "=0.2.191"
+sandbox-protocol = { path = "../protocol" }
+
+[lints]
+workspace = true

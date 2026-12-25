@@ -1,0 +1,8 @@
+//! about: A common and harmless mistake: the right answer with a return code other than 0.
+//! ends: exit 1
+//! output: 42
+#include <iostream>
+int main() {
+    std::cout << 42;
+    return 1;
+}

@@ -1,0 +1,10 @@
+//! about: Uses 200 MB of the 256 allowed.
+//! output: 52428800
+#include <iostream>
+#include <vector>
+int main() {
+    std::vector<int> all(50 << 20, 1);
+    long total = 0;
+    for (int x : all) total += x;
+    std::cout << total << "\n";
+}

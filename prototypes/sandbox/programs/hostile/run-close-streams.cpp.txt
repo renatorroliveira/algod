@@ -1,0 +1,7 @@
+//! about: Closes its streams, so no output ever ends, and keeps working.
+//! ends: cpu
+#include <unistd.h>
+int main() {
+    for (int fd = 0; fd < 3; fd++) close(fd);
+    for (volatile long i = 0;; i = i + 1) {}
+}

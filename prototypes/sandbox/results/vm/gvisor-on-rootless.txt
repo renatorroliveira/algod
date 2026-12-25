@@ -1,0 +1,8 @@
+# gVisor on rootless Docker, 2026-12-24
+$ docker run --runtime runsc --memory 256m ...
+docker: Error response from daemon: failed to create task for container: failed to create shim task: OCI runtime create failed: creating container: systemd error: Interactive authentication required.
+
+Run 'docker run --help' for more information
+
+$ the same with --ignore-cgroups, and a program that fills memory without end. Limit: 256 MB
+memory used by the machine: 720 MB before, 6087 MB after 4 seconds, 5298 MB of it shared

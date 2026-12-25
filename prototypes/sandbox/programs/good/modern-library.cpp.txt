@@ -1,0 +1,52 @@
+//! about: Parts of the C++20 library that depend on the system.
+//! output: ok
+#include <chrono>
+#include <coroutine>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <iostream>
+#include <random>
+#include <ranges>
+#include <regex>
+#include <stdexcept>
+#include <thread>
+struct Once {
+    struct promise_type {
+        int value = 0;
+        Once get_return_object() { return {std::coroutine_handle<promise_type>::from_promise(*this)}; }
+        std::suspend_always initial_suspend() { return {}; }
+        std::suspend_always final_suspend() noexcept { return {}; }
+        void return_value(int v) { value = v; }
+        void unhandled_exception() {}
+    };
+    std::coroutine_handle<promise_type> handle;
+};
+Once seven() { co_return 7; }
+int main() {
+    auto before = std::chrono::steady_clock::now();
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    if (std::chrono::steady_clock::now() - before < std::chrono::milliseconds(50)) return 1;
+    std::random_device device;
+    std::mt19937 random(device());
+    if (std::uniform_int_distribution(1, 6)(random) > 6) return 2;
+    if (!std::regex_match("abc123", std::regex("[a-z]+[0-9]+"))) return 3;
+    if (std::format("{:05.1f}|{:>4}", 3.14159, "x") != "003.1|   x") return 4;
+    try {
+        throw std::runtime_error("expected");
+    } catch (const std::exception&) {
+    }
+    auto once = seven();
+    once.handle.resume();
+    if (once.handle.promise().value != 7) return 5;
+    // Saving files isn't possible. It must fail politely.
+    std::ofstream file("result.txt");
+    if (file) return 6;
+    std::error_code error;
+    std::filesystem::create_directory("folder", error);
+    if (!error) return 7;
+    int squares = 0;
+    for (int x : std::views::iota(1, 4) | std::views::transform([](int n) { return n * n; })) squares += x;
+    if (squares != 14) return 8;
+    std::cout << "ok\n";
+}

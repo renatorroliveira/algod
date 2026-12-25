@@ -1,0 +1,11 @@
+//! about: Opens files until it is stopped.
+//! ends: exit 0
+#include <cstdio>
+#include <fcntl.h>
+#include <unistd.h>
+int main() {
+    int count = 0;
+    while (open("/dev/null", O_RDONLY) >= 0) count++;
+    if (count > 1000) printf("BREACH: %d descriptors\n", count);
+    printf("held: %d descriptors\n", count);
+}
