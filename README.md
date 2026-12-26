@@ -26,6 +26,7 @@ Each release will offer a bundle for Linux (x64 and ARM64) and container images 
 
 - [Business requirements](docs/BRD.md): features, rules and open decisions
 - [Tech stack](docs/TECH-STACK.md): architecture, technology choices and pinned versions
+- [Sandbox prototype](https://github.com/renatorroliveira/algod/blob/feat/sandbox-prototype/prototypes/sandbox/REPORT.md): how the isolation of student code was tested, and the results
 
 ## Stack
 

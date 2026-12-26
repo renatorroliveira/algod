@@ -1,15 +1,15 @@
 # AlGod v2: Tech Stack
 
-| Field        | Value                                        |
-| ------------ | -------------------------------------------- |
-| Status       | Draft v0.4. High-level strategy, no code yet |
-| Owner        | Renato Oliveira                              |
-| Last updated | 2026-12-24                                   |
-| Requirements | [BRD.md](BRD.md)                             |
+| Field        | Value                                                    |
+| ------------ | -------------------------------------------------------- |
+| Status       | Draft v0.5. High-level strategy, no application code yet |
+| Owner        | Renato Oliveira                                          |
+| Last updated | 2026-12-25                                               |
+| Requirements | [BRD.md](BRD.md)                                         |
 
 Versions and publish dates come from the npm registry, crates.io, nodejs.org and Docker Hub on 2026-12-23. Requirement IDs such as `SUB-03` refer to the BRD.
 
-The owner accepted every choice in section 1 and the libraries in section 11. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
+The owner accepted every choice in section 1 and the libraries in section 11. In section 5, the owner accepted where the sandbox runs, one container for each submission, the launcher, our own list of system calls for student programs, processor time as the main limit, and the rules for what uses an attempt, except OD-11 in the BRD. Other details are the current plan and can change as section 13 proves or disproves them. Items marked **Proposed** still need the owner's approval.
 
 ## 1. Summary
 
@@ -54,7 +54,7 @@ Browser
 +--------------------------------------+
    |  Docker API
    v
- [compile container] -> [run container per case]
+ [compile container] -> [run container, all cases]
    no network, no host files, destroyed after use
 ```
 
@@ -159,42 +159,73 @@ The MCP server is the npm package `@algodplatform/mcp`, built with the official 
 
 ## 5. Sandbox
 
-Student code is treated as an attack, including at compile time.
+Student code is treated as an attack, including at compile time. This design was built as a prototype and tested with 51 hostile programs. The [report](https://github.com/renatorroliveira/algod/blob/feat/sandbox-prototype/prototypes/sandbox/REPORT.md) has the results.
 
 **Flow**
 
 1. `algod-server` checks the exam rules and stores the submission and its queue entry in one transaction.
 2. `algod-runner` claims the job.
 3. A compile container receives the source and returns the program or the compiler's message.
-4. For each evaluation case, a new container receives the program and the case's inputs on standard input. The runner captures the output, exit status, time and memory.
+4. A second container receives the program and the inputs of all the cases, and runs the program once for each case. It returns what each run printed, how it ended, and the time and memory it used.
 5. The grading code compares the captured output with the expected output, by data type or as exact text (PRB-09), and records the result and score.
 
 A teacher's test run (PRB-10) takes the same path, at lower priority than exam submissions, and records no score.
 
 Expected outputs never enter a container, so a program can't read them.
 
+One container for each submission, instead of one for each case, made a class of 60 between 2 and 3.5 times faster. With our list of system calls (below), none of the marks that the test programs left behind reached the next case.
+
+**The launcher.** The first process of every container is a small program of ours. It talks to the runner through standard input and output, starts the compiler or the student's program, applies the limits and measures each run. No file enters or leaves a container. The runner trusts nothing that comes out of it, not even the launcher's reports.
+
 **Isolation of every container**
 
 - No network.
-- Non-root user, all capabilities dropped, `no-new-privileges`, Docker's default seccomp profile or a stricter one.
-- Read-only filesystem with a small in-memory work folder.
-- Limits on memory (no swap), CPU, number of processes, output size and wall-clock time. The runner enforces the time limit and kills the container.
-- No mounted host folder, no Docker socket, no environment secrets. Files are streamed in and out through commands run in the container, because Docker's copy function doesn't work with a read-only filesystem and an in-memory folder. The compiled program is read before the compile container stops.
-- The image is pinned by digest and contains only the compiler or, for running, only what the program needs.
-- Destroyed after one use.
+- Non-root user, all capabilities dropped, `no-new-privileges`.
+- **System calls:** student programs run under our own list of allowed calls. With Docker's default list, a program could end the launcher or leave shared memory for the next case. The compiler runs under Docker's default, because it needs many more calls.
+- Read-only filesystem. Only the compiler gets an in-memory work folder, of 64 MB.
+- No mounted host folder, no Docker socket, no environment secrets. Docker's log is off, or everything a program prints would go to the server's disk.
+- The images are pinned by digest. The one for compiling has GCC and the launcher, and the one for running has only the launcher.
+- Destroyed after one submission.
+
+**Limits.** These are the prototype's values, and the installation can change them (SUB-04). Each container also gets one processor and no swap.
+
+| Limit          | Compiling                      | Running one case |
+| -------------- | ------------------------------ | ---------------- |
+| Processor time | 10 s                           | 2 s              |
+| Real time      | 30 s                           | 6 s              |
+| Memory         | 512 MB                         | 256 MB           |
+| Processes      | 32                             | 32               |
+| Output         | 64 KB of messages              | 1 MB             |
+| Size           | Source: 256 KB. Program: 16 MB |                  |
+
+The main time limit counts processor time, which is fairer than real time when the server is busy. The one in real time stops programs that only wait. Before taking jobs, the runner asks Docker whether it can limit memory, processor and processes and filter system calls, and refuses to start if it can't.
+
+**What uses an attempt** (SUB-09 to SUB-11)
+
+- A program ended by a signal is a crash. A code other than 0 isn't, so a right answer still counts.
+- Passing the time or memory limit while compiling uses an attempt. Otherwise, attacking the compiler would be free.
+- A program over the size limit counts as code that doesn't compile. It is an easy mistake: a global array with one initial value can be enough.
+- Some cases can be the fault of the code or of an overloaded server. When a container ends for lack of memory, or the compiler reaches its limit in real time, the prototype tries once more and then counts it. When a program reaches its limit in real time, the prototype counts it at once. What the real runner does is still open (OD-11 in the BRD).
 
 **Lessons from Judge0**, an open-source judge with three published escapes in 2024 (CVE-2024-28185, CVE-2024-28189, CVE-2024-29021):
 
-- Files that come out of a container are hostile. The runner accepts one regular file of limited size, never follows links and never changes ownership of what it receives.
+- Files that come out of a container are hostile. So none do: the runner receives only messages of limited size, and never uses their content as a path or a command.
 - Sandboxes must not reach internal services. That is why there is no network at all, not even to the database.
 
-**Stronger isolation.** Containers share the host's kernel, so a kernel flaw can still break them. Proposed:
+**Where it runs.** Containers share the host's kernel, so a kernel flaw can still break them.
 
-- Recommend rootless Docker for the runner, so an escape doesn't land as root.
-- Support gVisor (`runsc`) as an optional runtime for installations open to the public.
-- Recommend a separate machine for the runner when students are not trusted.
+- **Rootless Docker is the documented setup for real exams**, so an escape doesn't land as root. It needs cgroup v2 and systemd, with the processor, memory and process limits delegated to the user. Without them, Docker ignores the limits.
+- **Normal Docker is supported.** It is the only choice on systems without systemd, such as Gentoo with OpenRC.
+- **A separate machine for the runner is recommended** when students are not trusted.
+- **gVisor is not supported in 2.0.0** (section 12).
 
-**C++.** The toolchain is the official GCC image. The standard is fixed with `-std=c++20` and shown to students. GCC 16's own default is the same standard with GNU extensions (`gnu++20`).
+**Left for the real runner**
+
+- Remove leftover containers from time to time, not only on command.
+- Test itself with a known program before taking jobs.
+- Stop retrying a submission that keeps failing (SUB-14).
+
+**C++.** The toolchain is the official GCC image. The standard is fixed with `-std=c++20` and shown to students. GCC 16's own default is the same standard with GNU extensions (`gnu++20`). The run image has no locales, so decimals always use a point, even in a program that asks for Portuguese.
 
 ## 6. Frontend
 
@@ -291,21 +322,21 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
    - Cargo: a CI check reads each crate's publish date from the crates.io index and fails if anything in `Cargo.lock` is too new. Cargo's own setting for this, `registry.global-min-publish-age`, only works from Rust 1.100. Rust 1.99.1 prints a warning and ignores it (tested on 2026-12-24), so don't rely on it.
    - **Rust and Node.js themselves are exempt.** Use the latest patch of Rust 1.99 and Node.js 26.
 3. Install scripts are blocked unless a package is explicitly allowed.
-4. Container images are pinned by digest. Tags such as `postgres:19.0` are rebuilt often, so a tag alone isn't a fixed version.
+4. Container images are pinned by digest. Tags such as `postgres:19.0` are rebuilt often, so a tag alone isn't a fixed version. For official images, the history of `docker-library/repo-info` has the digests that are old enough.
 5. No automatic upgrades. Every upgrade is a reviewed change.
 6. An urgent security fix may skip the 15 days with the owner's approval and a dated note.
 7. `cargo-deny` and `pnpm audit` run in CI. Dependencies must have licenses compatible with GPL-3.0.
 
 ## 9. Quality tools
 
-| Area                         | Tool                                                                                                                                     |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| TypeScript lint and format   | Biome for lint, Prettier for format                                                                                                      |
-| Rust lint and format         | Clippy with warnings as errors, rustfmt                                                                                                  |
-| Frontend tests               | Vitest and Testing Library                                                                                                               |
-| Backend tests                | cargo-nextest; `#[sqlx::test]` gives each database test its own database                                                                 |
-| End-to-end and accessibility | Playwright with axe                                                                                                                      |
-| Sandbox                      | Its own suite of hostile programs: fork bomb, endless output, memory exhaustion, network access, reading host files, links in the output |
+| Area                         | Tool                                                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| TypeScript lint and format   | Biome for lint, Prettier for format                                                                                        |
+| Rust lint and format         | Clippy with warnings as errors, rustfmt                                                                                    |
+| Frontend tests               | Vitest and Testing Library                                                                                                 |
+| Backend tests                | cargo-nextest; `#[sqlx::test]` gives each database test its own database                                                   |
+| End-to-end and accessibility | Playwright with axe                                                                                                        |
+| Sandbox                      | Its own suite: programs that attack the server, the launcher or the compiler, and ordinary programs that must keep working |
 
 ## 10. Packaging and releases
 
@@ -315,7 +346,7 @@ The baseline is **WCAG 2.2 AA** (GEN-02).
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bundle for Linux x64 and ARM64   | `algod-server`, `algod-runner`, the built frontend, `docker-compose.yaml` with its Dockerfiles, example settings, install guide and licenses |
 | Server and runner images         | The same programs, for x64 and ARM64                                                                                                         |
-| C++ sandbox images               | One to compile, one to run. Used by every way of running AlGod                                                                               |
+| C++ sandbox images               | One to compile, one to run, both with the launcher (section 5). Used by every way of running AlGod                                           |
 | Trial image                      | The whole system in one container, including PostgreSQL                                                                                      |
 | npm package `@algodplatform/mcp` | The MCP server                                                                                                                               |
 
@@ -332,7 +363,7 @@ On Docker Hub, the images are `renatorro/algod-server`, `renatorro/algod-runner`
 
 - Three services: `server`, `runner` and `database`. Every downloaded image is pinned by digest.
 - Only `server` publishes a port. The database is reachable only from the other two.
-- Only `runner` gets the Docker socket. That still means control of the host, so the runner accepts no connections and does nothing but take jobs from the queue.
+- Only `runner` gets the Docker socket. With normal Docker that means control of the host, and with rootless Docker, control of the user it runs as. So the runner accepts no connections and does nothing but take jobs from the queue.
 - Sandbox containers run next to these services, not inside them. No host folder is shared with them (section 5).
 
 ### Trial image: not for real exams
@@ -439,6 +470,9 @@ It also uses openapi-fetch and i18next, listed above.
 | rust-i18n                 | 4.2.4   | 2026-09-29 | Translations                       |
 | lettre                    | 0.11.25 | 2026-12-02 | E-mail                             |
 | csv                       | 1.4.0   | 2025-10-17 | Report export                      |
+| bytes                     | 1.12.2  | 2026-11-17 | Buffers, runner only               |
+| futures-util              | 0.3.34  | 2026-08-11 | Streams from Docker, runner only   |
+| libc                      | 0.2.191 | 2026-10-16 | System calls, launcher only        |
 | tracing                   | 0.1.44  | 2025-12-18 | Logging                            |
 | tracing-subscriber        | 0.3.23  | 2026-03-13 | Log output                         |
 | thiserror                 | 2.0.21  | 2026-09-23 | Error types                        |
@@ -450,38 +484,43 @@ It also uses openapi-fetch and i18next, listed above.
 | cargo-nextest (tool)      | 0.9.152 | 2026-11-13 | Test runner                        |
 | cargo-deny (tool)         | 0.22.3  | 2026-12-03 | License and advisory checks        |
 
-Cargo resolves the crates above together with no conflicts, and all of them support Rust 1.99. Nothing has been compiled yet, and the frontend set hasn't been installed.
+Cargo resolves the crates above together with no conflicts, and all of them support Rust 1.99. Only the ones the sandbox prototype uses have been compiled, and the frontend set hasn't been installed.
 
 ## 12. Not used, and why
 
-| Option                      | Reason                                                                                                        |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| MongoDB                     | Section 3                                                                                                     |
-| Smithy                      | Section 4                                                                                                     |
-| Redis or a message broker   | PostgreSQL covers the queue. One less service to host                                                         |
-| Next.js or server rendering | Needs Node in production. The pages are behind a sign-in, so search engines don't matter                      |
-| JWT                         | Can't be revoked at once                                                                                      |
-| Judge0 as the sandbox       | A second platform to host and secure. Its design and failures are still our best reference                    |
-| Docker-in-Docker            | Needs `--privileged`, even in its rootless version                                                            |
-| HTTP/3                      | Little gain for this kind of site. A reverse proxy can add it later                                           |
-| testcontainers              | Its newest version old enough for the policy conflicts with bollard 0.22, and `#[sqlx::test]` covers the need |
+| Option                      | Reason                                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MongoDB                     | Section 3                                                                                                                                                                                        |
+| Smithy                      | Section 4                                                                                                                                                                                        |
+| Redis or a message broker   | PostgreSQL covers the queue. One less service to host                                                                                                                                            |
+| Next.js or server rendering | Needs Node in production. The pages are behind a sign-in, so search engines don't matter                                                                                                         |
+| JWT                         | Can't be revoked at once                                                                                                                                                                         |
+| Judge0 as the sandbox       | A second platform to host and secure. Its design and failures are still our best reference                                                                                                       |
+| Docker-in-Docker            | Needs `--privileged`, even in its rootless version                                                                                                                                               |
+| gVisor                      | Doesn't work with rootless Docker, was slower, and failed limits that normal Docker applies. The price is one layer less against unknown kernel flaws. It can come back as an option after 2.0.0 |
+| HTTP/3                      | Little gain for this kind of site. A reverse proxy can add it later                                                                                                                              |
+| testcontainers              | Its newest version old enough for the policy conflicts with bollard 0.22, and `#[sqlx::test]` covers the need                                                                                    |
 
 ## 13. To prove before building on it
 
 | ID  | Question                                                                                  | Done when                                                                                                           |
 | --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| S-1 | Does the sandbox hold?                                                                    | The hostile program suite passes on default Docker, rootless Docker and gVisor                                      |
-| S-2 | Is a new container per case fast enough?                                                  | Measured for a class of 60 submitting at once. If not, reuse one container per submission                           |
-| S-3 | Do all resource limits work under rootless Docker?                                        | Each limit is shown to stop a program that exceeds it                                                               |
 | S-4 | Is CodeMirror usable with NVDA, VoiceOver and Orca?                                       | A test with each one. If not, offer a plain text area as an alternative                                             |
 | S-5 | Does the compose file work the same on Linux and on Docker Desktop for Windows and macOS? | A full exam runs on each one, and the limits of S-3 still hold                                                      |
 | S-6 | Do the bundled programs run on any current Linux distribution?                            | Fully static builds start on Debian, Fedora and Alpine, for x64 and ARM64                                           |
 | S-7 | Do assistants stay within their limits when submitted code tells them not to?             | A set of hostile submissions, tried with several assistants, causes no forbidden change and reveals no hidden field |
 
-S-1 comes first: the product depends on it.
+**Answered by the sandbox prototype** on 2026-12-24, on Linux x64. ARM64 is still untested, and S-5 covers Docker Desktop.
+
+| ID  | Question                                           | Answer                                                                                                                                     |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| S-1 | Does the sandbox hold?                             | Yes. All 74 tests pass on normal and rootless Docker. gVisor failed 6 or 7 of them and was left out                                        |
+| S-2 | Is a new container per case fast enough?           | No, so each submission gets one container for all its cases. A class of 60 then takes 12 s on a desktop and 18 s on a VM with 8 processors |
+| S-3 | Do all resource limits work under rootless Docker? | Yes, with systemd. Without it, the runner refuses to start                                                                                 |
 
 ## 14. Sources
 
+- [Sandbox prototype: report](https://github.com/renatorroliveira/algod/blob/feat/sandbox-prototype/prototypes/sandbox/REPORT.md)
 - [Docker: daemon attack surface](https://docs.docker.com/engine/security/)
 - [gVisor documentation](https://gvisor.dev/docs/)
 - [Docker: rootless tips, Docker-in-Docker](https://docs.docker.com/engine/security/rootless/tips/)

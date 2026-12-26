@@ -49,6 +49,7 @@ These hold across the whole codebase. Details are in the tech stack document.
 ## Branches
 
 - `main`: v2.
+- `feat/sandbox-prototype`: the prototype of the sandbox (tech stack, section 5), with its report and commands. Not part of `main`.
 - `v1-legacy`: the old app, frozen.
 - `gh-pages`: reserved for the product's website. Don't delete it or use it for anything else.
 
